@@ -710,5 +710,86 @@ export const photoPostsByScheduleId: Record<string, PhotoPostGroup> = {
     "sourcePostIds": [
       "2109310755539689776"
     ]
+  },
+  "schedule-2026-11-27-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HYIHvY2a4AAzztB?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HYIHwApbkAAI3hx?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2126270505145847954"
+    ]
+  },
+  "schedule-2026-11-24-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HX43L2na8AAKfF1?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HX43Me3bwAE_Xgz?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HX43NHfaUAAp1yX?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2125196784075178099"
+    ]
+  },
+  "schedule-2026-11-20-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HXh3uOfbwAEtu9U?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2123578872432381976"
+    ]
+  },
+  "schedule-2026-11-11-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HW5L02SbUAARgdw?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HW5L2BRbEAA3crc?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HW5Lxq9a8AAAC8v?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HW5LzRCaYAAQNBQ?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HWzCcTGbMAA81e3?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HWzCc5qagAAc6Xs?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HWyv3fVawAA24XJ?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HWyv4G-bgAARkQ-?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2120715885098959160",
+      "2120715840735920576",
+      "2120283336254108052",
+      "2120262912199794934"
+    ]
+  },
+  "schedule-2026-10-28-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HVuQxw2bcAAWne9?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2115443644715188323"
+    ]
+  },
+  "schedule-2026-10-27-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HVo4zhdbkAAD5vt?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HVo40M9bUAAoHxr?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2115065451973943672"
+    ]
+  },
+  "schedule-2026-10-18-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HU6xnYxaAAAejj_?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HU6xoHka8AAemwx?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HU6xo0fa0AEGMCx?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2111820604064342116"
+    ]
+  },
+  "schedule-2026-10-16-01": {
+    "urls": [
+      "https://pbs.twimg.com/media/HUwiCV8bQAALWIE?format=jpg&name=large",
+      "https://pbs.twimg.com/media/HUwiCyEbkAAwi72?format=jpg&name=large"
+    ],
+    "sourcePostIds": [
+      "2111099764649427361"
+    ]
   }
 }

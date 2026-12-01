@@ -1,5 +1,5 @@
 /**
- * 공식 X의 '짱이키'·'#리이나' 사진 중 기존 일정에 연결한 자료입니다.
+ * 공식 X의 '짱이키'·행사명·'#리이나' 사진 중 기존 일정에 연결한 자료입니다.
  * 행사 날짜가 있는 게시물은 게시일과 구분하고, 복수 일정은 확인한 ID를 명시합니다.
  * 새 자료는 본문·사진을 확인한 뒤 추가하며 미확인 항목은 docs/official-x-photo-audit.json에 둡니다.
  */
@@ -1536,5 +1536,65 @@ export const officialXPhotoPosts: OfficialXPhotoPost[] = [
       'https://pbs.twimg.com/media/HX5YF9wa0AEjGDO?format=jpg&name=large',
     ],
     note: '#리이나 게시일에 등록된 단일 일정에 날짜 기준 연결',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-27-01'],
+    category: 'group',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2126250930874003737',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYHz0ezakAAi1kB?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYHz0edbAAA-Zel?format=jpg&name=large',
+    ],
+    note: '본문 261127 KBS2 뮤직뱅크와 공식 일정 대조. 사진 두 장 모두 단체 구성 확인',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-27-01'],
+    category: 'individual',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2126267287774834945',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYIC4-_acAAhueG?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYIC4-_bwAEu3r4?format=jpg&name=large',
+    ],
+    note: '#리이나 게시일의 등록된 단일 일정에 날짜 기준 연결',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-28-01'],
+    category: 'group',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2126583118983479656',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYMgsz8bkAA6gOF?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYMgs0CbMAAwhcp?format=jpg&name=large',
+    ],
+    note: '본문 261128 MBC 쇼! 음악중심과 공식 일정 대조. 사진 두 장 모두 단체 구성 확인',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-28-01'],
+    category: 'individual',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2126600734959612063',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYMzs-6aQAAmJLA?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYMzs_BaUAA-m6y?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYMzs-4b0AAFsNc?format=jpg&name=large',
+    ],
+    note: '#리이나 게시일의 등록된 단일 일정에 날짜 기준 연결',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-29-01'],
+    category: 'group',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2126946765022580911',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYRtVTeaUAAspTt?format=jpg&name=large',
+      'https://pbs.twimg.com/media/HYRtVTVbQAE_VS8?format=jpg&name=large',
+    ],
+    note: '본문 261129 SBS 인기가요와 공식 일정 대조. 사진 두 장 모두 단체 구성 확인',
+  },
+  {
+    scheduleIds: ['schedule-2026-11-30-01'],
+    category: 'group',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2127349423466598636',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYXJfk8awAAgCQ2?format=jpg&name=large',
+    ],
+    note: '본문 261130 arirang TV 쇼케이팝(SHOW K-POP)과 공식 일정 대조. 단체사진 한 장 확인',
   },
 ];
