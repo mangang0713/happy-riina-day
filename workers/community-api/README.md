@@ -11,6 +11,12 @@
 
 Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `npm run worker:db:down`은 컨테이너만 중지하고 볼륨을 지우지 않습니다.
 
+### 별도 스테이징 준비
+
+`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 현재 ID·주소는 자리 표시이고 실제 외부 자원에는 연결하지 않았습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
+
+`npm run worker:staging:build`는 타입 검사와 정적 번들, Wrangler 배포 dry-run입니다. 실행 전 `staging/.env.worker-staging.local`에 공개 site key가 필요하며, 원격 비밀값은 별도로 Worker secret에 등록해야 합니다. 운영 데이터 이전·실제 배포 명령은 포함하지 않습니다. 플랜·계정·OAuth·DB·버킷 설정은 [스테이징 준비 안내](../../docs/backend-migration/staging-preparation.md)를 따릅니다.
+
 ## 현재 구현
 
 - `GET /health`: Worker 실행 확인
@@ -73,7 +79,7 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - Wrangler 로컬 실행에서 `/health`, `/api/health`, `/api/v1/providers`가 200, 알 수 없는 `/api/*`가 JSON 404를 반환했고 `/`, `/archive`, `/guestbook`, 일정 상세 경로가 정적 SPA 페이지로 제공되는 것을 확인했습니다.
 - Docker 로컬 PostgreSQL에 세 마이그레이션을 적용해 Better Auth 4개와 커뮤니티 테이블 생성을 확인했습니다.
 - DB 연결 방식을 요청 단위로 바꾼 뒤 공개 방명록·후기 조회 200, 없는 미디어 404, 비로그인 세션 401을 각각 세 차례 반복 확인했습니다.
-- 방명록·후기 작성/수정과 좋아요 전환은 주입형 테스트와 격리된 로컬 PostgreSQL 통합 테스트로 저장·수정·중복 방지·소유권·사용량 제한을 확인했습니다. 사진 업로드·전달·삭제는 로컬 PostgreSQL과 메모리 R2 대체물로 파일 형식, 비공개 접근, 권한, 사용량 정산을 확인했습니다. 신고·숨김·복원·이의제기와 계정 삭제는 합성 QA 계정 통합 테스트로 권한, 자동 복원, 기각 후 삭제·사유 보존, 만료 purge, 글 익명화, 좋아요·사진·예약·소셜 계정·세션·관리자 권한 정리를 확인했습니다. 실제 Cloudflare Siteverify와 실제 R2 binding은 아직 미검증입니다.
+- 방명록·후기 작성/수정과 좋아요 전환은 주입형 테스트와 격리된 로컬 PostgreSQL 통합 테스트로 저장·수정·중복 방지·소유권·사용량 제한을 확인했습니다. 사진 업로드·전달·삭제는 로컬 PostgreSQL과 메모리 R2 대체물로 파일 형식, 비공개 접근, 권한, 사용량 정산을 확인했습니다. 신고·숨김·복원·이의제기와 계정 삭제는 합성 QA 계정 통합 테스트로 권한, 자동 복원, 기각 후 삭제·사유 보존, 만료 purge, 글 익명화, 좋아요·사진·예약·소셜 계정·세션·관리자 권한 정리를 확인했습니다. 실제 Cloudflare Siteverify의 브라우저 검증과 Wrangler 로컬 R2 사진 QA는 아래 2026-11-26~27 기록에 추가했습니다. 원격 R2 binding은 아직 미검증입니다.
 - Better Auth 메모리 어댑터와 가짜 client 설정으로 Google/X/Kakao 승인 URL, 동일 출처 callback URL과 X의 `users.read`·`tweet.read` scope 생성을 검사합니다. provider 네트워크 응답과 OAuth callback 검증은 별도 브라우저 QA와 구분합니다.
 - 관리자 설정 경로는 실제 로컬 PostgreSQL에 연결된 상태에서 HTTP 조회와 쓰기 통합 테스트를 통과했습니다. 로컬 smoke test에서 설정 조회는 200, 비로그인 프로필·관리자 경로는 401을 반환했습니다.
 - 프런트엔드 Supabase RPC/action과 Worker REST API의 계약을 대조했습니다. 공개 방명록·후기 목록은 기존 화면이 읽는 배열과 `media[].signed_url` 모양에 맞췄습니다. Worker URL은 매 요청마다 게시물 권한을 확인하는 경로이므로 Supabase 서명 URL과 구현 방식은 다릅니다. 화면은 Worker 모드에서 Worker API client로 연결되고, GitHub Pages 기본 빌드에서는 Supabase client를 사용합니다.
@@ -108,5 +114,16 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - 검증: `npm run worker:test` 36개 통과·DB 환경변수 미설정으로 3개 DB 통합 테스트 건너뜀, `npm run worker:typecheck`, `npm run build`, `npm run lint`, `npm run format:check`, `git diff --check` 통과. 앞선 별도 PostgreSQL 통합 검증에서 36개 전체 통과한 기록은 유지합니다.
 - 기능별 커밋: [X 프로필 조회 권한 오류 처리 보강 — f7e36d9](https://github.com/mangang0713/happy-riina-day/commit/f7e36d9), [Worker 관리자 자동 등록 요청 건너뛰기 — 7137437](https://github.com/mangang0713/happy-riina-day/commit/7137437), [커뮤니티 확인 대화상자 중앙 정렬 — 14eb89c](https://github.com/mangang0713/happy-riina-day/commit/14eb89c). 세 커밋은 `codex/backend-workers-migration`에 푸시했으며, `main`, GitHub Pages, Worker 운영 배포, 운영 Supabase는 변경하지 않았습니다.
 - 후속 QA: Turnstile을 사용자가 직접 재확인한 뒤 후기 수정과 합성 사진 미리보기·업로드·삭제를 진행합니다. 영구 삭제가 필요한 QA 게시물은 매번 정확한 대상을 확인받은 뒤 처리합니다.
+
+### 2026-11-26~27 인증된 쓰기 보호와 사진 QA
+
+- 기존 브라우저 QA DB와 분리한 `happy_riina_day_qa_codex_20261126`에 세 마이그레이션을 적용하고, 테스트 프로세스에서만 `WORKER_TEST_DATABASE_URL`을 지정했습니다. Worker 검사 39개가 모두 통과했습니다. 종료 후 테스트 사용자·방명록·후기·미디어는 0건이며 사용·예약 용량도 0입니다. 기존 브라우저 QA 자료와 PostgreSQL 볼륨은 보존했습니다.
+- 11월 26일 로그인된 Google 세션에서 무효 토큰으로 방명록 쓰기를 요청해 실제 Siteverify 경로가 `403 BOT_CHECK_FAILED`를 반환하는 것을 확인했습니다. 세션은 브라우저 쿠키로만 사용했고 토큰·사용자 ID는 출력하지 않았습니다. 동일한 검증 표식의 글은 DB에 0건이며, 방명록·후기·사진이 추가되지 않았습니다. 검증용 HTML은 생성된 로컬 정적 파일에만 일시적으로 두었고 다음 빌드에서 제거됐습니다.
+- 같은 날 방명록에 합성 WebP 1장을 선택해 미리보기·글 저장·사진 표시를 확인했습니다. 이후 삭제 확인창에서 작업이 중단됐으며, 11월 27일 재개 시 해당 글은 유지되고 사진 연결은 제거된 상태였습니다. 당시 삭제 확정 순간을 직접 관찰하지 못했으므로 삭제 버튼의 최종 검증 근거로 사용하지 않습니다.
+- 11월 27일 기존 5월 2일 QA 후기를 수정했습니다. 편집 시 공개 안내 동의가 유지됐으며, 합성 사진 선택·미리보기·본문 수정·새 토큰을 받은 사진 업로드와 실제 이미지 표시를 확인했습니다. 사용자의 해당 사진 1장 영구 삭제 승인 후 확인창을 승인하고, 사진이 제거되고 후기 본문이 유지되는 것을 확인했습니다.
+- 최종 브라우저 QA DB: 방명록 4건, 후기 1건, 사진 1건, 사진 사용량 4,058바이트, 예약량 0바이트입니다. 남은 사진은 앞서 작성된 다른 QA 계정의 사진이며 변경하지 않았습니다. 이번 후기 첨부 사진은 0건입니다. 운영 Supabase·GitHub Pages 데이터는 변경하지 않았습니다.
+- `src/features/community/photoUploads.test.ts`의 4개 검사는 사진별 새 토큰, 일부 업로드 실패 뒤 남은 파일만 재시도, 새 토큰 발급 실패 시 저장된 글 ID 보존, 후기 사진 실패 시 저장된 후기 ID·HTTP 상태·오류 코드 보존을 확인합니다. 외부 서비스 장애를 만들지 않고 Worker 전송 함수를 모의 처리합니다. 기존 관리자 검사까지 커뮤니티 클라이언트 검사 5개가 통과했습니다.
+- 추가 검사 작성 후 `npm run build`, `npm run lint`, `git diff --check`가 통과했습니다. 기존 지도 번들 크기와 Supabase client 혼합 import 경고는 유지됩니다. 테스트 추가 외에 사용자 기능 코드·DB 스키마·운영 배포는 변경하지 않았습니다.
+- 브라우저에서 여러 장 업로드 중 일부 실패·재시도를 직접 재현하지는 않았습니다. 모의 클라이언트 검사와 실제 단일 사진 QA를 구분합니다. Neon·Hyperdrive·원격 R2·배포 Cron과 기존 사용자·파일 이관은 다음 스테이징 단계입니다.
 
 관리자 설정 경로는 `admin_members`에 등록된 계정만 사용할 수 있습니다. 관리자 등록·해제 API는 권한 상승을 막기 위해 제공하지 않으며 파일럿 DB에서 별도 통제 절차로 관리해야 합니다. 전송량 경고·중단 수치는 운영 기준값이며 Worker가 계정 전체의 실제 전송량을 측정한다는 의미는 아닙니다.
