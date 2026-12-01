@@ -13,10 +13,14 @@ dist-ssr
 *.local
 supabase/.temp/
 .dev.vars
+.dev.vars.*
+!.dev.vars*.example
 .wrangler/
 .qa-wrangler-state/
 dist-workers/
 dist-worker-bundle/
+dist-workers-staging/
+dist-worker-staging-bundle/
 
 # Environment variables
 .env

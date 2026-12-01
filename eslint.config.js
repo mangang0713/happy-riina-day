@@ -11,6 +11,8 @@ export default defineConfig([
     '**/.wrangler/**',
     '**/dist-worker-bundle/**',
     '**/dist-workers/**',
+    '**/dist-workers-staging/**',
+    '**/dist-worker-staging-bundle/**',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

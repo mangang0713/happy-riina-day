@@ -22,3 +22,32 @@ localConnectionString = "postgres://archive:local-development-only@127.0.0.1:543
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "happy-riina-day-community-media"
+
+# 새 스테이징은 로컬 파일럿·운영 Supabase와 별도의 자원을 사용합니다.
+# 0으로 된 Hyperdrive ID와 staging.invalid는 실제 연결 전 교체할 자리 표시입니다.
+[env.staging]
+name = "happy-riina-day-staging"
+workers_dev = true
+preview_urls = false
+
+[env.staging.assets]
+directory = "../../dist-workers-staging"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
+
+# 초기 스테이징에서 DB를 주기적으로 깨우거나 미검증 자료를 자동 정리하지 않습니다.
+[env.staging.triggers]
+crons = []
+
+[env.staging.vars]
+BETTER_AUTH_URL = "https://staging.invalid"
+APP_ORIGIN = "https://staging.invalid"
+
+[[env.staging.hyperdrive]]
+binding = "HYPERDRIVE"
+id = "00000000000000000000000000000000"
+
+[[env.staging.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "happy-riina-day-staging-media"
