@@ -3,11 +3,63 @@
   "account": "H1KEY_official",
   "range": {
     "from": "2026-02-21",
-    "through": "2026-11-30"
+    "through": "2026-12-05"
   },
-  "method": "로그인된 공식 계정 타임라인에서 공개 게시물 본문과 이미지 주소를 확인. 검색 해시태그 결과에 의존하지 않음. 2026-12-01에는 11/25~11/30 타임라인의 #리이나 및 행사명이 명시된 공식 사진을 추가 대조. 짱이키 문구가 없는 활동 종료 사진도 날짜·행사명으로 확인.",
+  "method": "로그인된 공식 계정 타임라인에서 공개 게시물 본문과 이미지 주소를 확인. 검색 해시태그 결과에 의존하지 않음. 2026-12-01에는 11/25~11/30 타임라인의 #리이나 및 행사명이 명시된 공식 사진을 추가 대조. 짱이키 문구가 없는 활동 종료 사진도 날짜·행사명으로 확인. 2026-12-08에는 공식 계정 타임라인의 12/1~12/5 게시물 본문을 직접 대조하고 12/5 경남콘텐츠페어 단체·개인 사진을 확인. 해시태그 검색 결과에만 의존하지 않음.",
   "status": "등록된 128개 일정과 수집 출처를 대조함. 연결된 사진은 종류 확인 완료. 미확인은 사진 없음으로 단정하지 않음.",
   "posts": [
+    {
+      "postId": "2129155066674225598",
+      "sourceUrl": "https://x.com/H1KEY_official/status/2129155066674225598",
+      "postedOn": "2026-12-05",
+      "category": "individual",
+      "caption": "비와도 나보고 힘내깅~\n#H1KEY #하이키 #ハイキー\n#RIINA #리이나 #リイナ\n#GORUN",
+      "photos": [
+        {
+          "index": 1,
+          "url": "https://pbs.twimg.com/media/HYxGsiQaIAAQ6mw?format=jpg&name=large",
+          "httpStatus": 200,
+          "contentType": "image/jpeg",
+          "urlCheckedOn": "2026-12-08"
+        }
+      ],
+      "eventDate": "2026-12-05",
+      "scheduleIds": [
+        "schedule-2026-12-05-01"
+      ],
+      "selectedPhotoIndices": [
+        1
+      ],
+      "checkedOn": "2026-12-08",
+      "status": "linked",
+      "note": "#리이나 게시일의 등록 일정이 경남콘텐츠페어 한 건이며 같은 날 공식 단체사진과 흑백 줄무늬 의상을 대조"
+    },
+    {
+      "postId": "2129144999757459727",
+      "sourceUrl": "https://x.com/H1KEY_official/status/2129144999757459727",
+      "postedOn": "2026-12-05",
+      "category": "group-post",
+      "caption": "261205 경남콘텐츠페어\n오늘의 짱이키\n#H1KEY #하이키 #ハイキー\n#GORUN",
+      "photos": [
+        {
+          "index": 1,
+          "url": "https://pbs.twimg.com/media/HYw7vxmaEAAz71j?format=jpg&name=large",
+          "httpStatus": 200,
+          "contentType": "image/jpeg",
+          "urlCheckedOn": "2026-12-08"
+        }
+      ],
+      "eventDate": "2026-12-05",
+      "scheduleIds": [
+        "schedule-2026-12-05-01"
+      ],
+      "selectedPhotoIndices": [
+        1
+      ],
+      "checkedOn": "2026-12-08",
+      "status": "linked",
+      "note": "본문 261205 경남콘텐츠페어와 등록 일정 대조. 공식 단체사진 한 장 확인"
+    },
     {
       "postId": "2127349423466598636",
       "sourceUrl": "https://x.com/H1KEY_official/status/2127349423466598636",
@@ -6292,7 +6344,7 @@
   ],
   "recheckedOn": "2026-11-26",
   "captionNote": "행사명 또는 게시물 첫 줄의 짧은 설명",
-  "checkedOn": "2026-12-01",
+  "checkedOn": "2026-12-08",
   "scheduleAudit": [
     {
       "scheduleId": "schedule-2026-02-21-01",
@@ -7825,7 +7877,7 @@
       "scheduleId": "schedule-2026-12-04-01",
       "date": "2026-12-04",
       "title": "arirang TV K-POPCON 사전녹화",
-      "status": "upcoming",
+      "status": "not-found-in-captured-posts",
       "groupPhotos": 0,
       "individualPhotos": 0,
       "sourceUrls": [],
@@ -7835,26 +7887,29 @@
       "scheduleId": "schedule-2026-12-05-01",
       "date": "2026-12-05",
       "title": "2026 경남콘텐츠페어",
-      "status": "upcoming",
-      "groupPhotos": 0,
-      "individualPhotos": 0,
-      "sourceUrls": [],
+      "status": "linked",
+      "groupPhotos": 1,
+      "individualPhotos": 1,
+      "sourceUrls": [
+        "https://x.com/H1KEY_official/status/2129144999757459727",
+        "https://x.com/H1KEY_official/status/2129155066674225598"
+      ],
       "pendingSourceUrls": []
     }
   ],
   "summary": {
     "schedules": 128,
-    "linkedSchedules": 101,
-    "sourcePosts": 199,
-    "linkedPosts": 160,
-    "uniqueLinkedPhotos": 300,
+    "linkedSchedules": 102,
+    "sourcePosts": 201,
+    "linkedPosts": 162,
+    "uniqueLinkedPhotos": 302,
     "reviewPosts": 0
   },
   "urlValidation": {
-    "checkedOn": "2026-12-01",
+    "checkedOn": "2026-12-08",
     "authenticated": false,
     "method": "HEAD",
-    "imageUrls": 300,
+    "imageUrls": 302,
     "failed": 0,
     "batches": [
       {
@@ -7870,8 +7925,15 @@
         "method": "HEAD",
         "imageUrls": 12,
         "failed": 0
+      },
+      {
+        "checkedOn": "2026-12-08",
+        "authenticated": false,
+        "method": "HEAD",
+        "imageUrls": 2,
+        "failed": 0
       }
     ],
-    "note": "기존 288종은 11/26 검사 결과를 보존하고 추가 12종만 12/1에 검증. 모든 300종을 12/1에 재조회한 것은 아님."
+    "note": "11/26의 기존 288종과 12/1의 추가 12종 검사 결과를 보존하고 새 사진 2종만 12/8에 검증. 모든 302종을 12/8에 재조회한 것은 아님."
   }
 }

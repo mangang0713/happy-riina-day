@@ -1597,4 +1597,22 @@ export const officialXPhotoPosts: OfficialXPhotoPost[] = [
     ],
     note: '본문 261130 arirang TV 쇼케이팝(SHOW K-POP)과 공식 일정 대조. 단체사진 한 장 확인',
   },
+  {
+    scheduleIds: ['schedule-2026-12-05-01'],
+    category: 'group',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2129144999757459727',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYw7vxmaEAAz71j?format=jpg&name=large',
+    ],
+    note: '본문 261205 경남콘텐츠페어와 등록 일정 대조. 공식 단체사진 한 장 확인',
+  },
+  {
+    scheduleIds: ['schedule-2026-12-05-01'],
+    category: 'individual',
+    sourceUrl: 'https://x.com/H1KEY_official/status/2129155066674225598',
+    photoUrls: [
+      'https://pbs.twimg.com/media/HYxGsiQaIAAQ6mw?format=jpg&name=large',
+    ],
+    note: '#리이나 게시일의 등록 일정이 경남콘텐츠페어 한 건이며 같은 날 공식 단체사진과 흑백 줄무늬 의상을 대조',
+  },
 ];
