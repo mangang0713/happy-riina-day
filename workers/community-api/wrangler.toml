@@ -24,7 +24,7 @@ binding = "MEDIA_BUCKET"
 bucket_name = "happy-riina-day-community-media"
 
 # 새 스테이징은 로컬 파일럿·운영 Supabase와 별도의 자원을 사용합니다.
-# 0으로 된 Hyperdrive ID와 staging.invalid는 실제 연결 전 교체할 자리 표시입니다.
+# Hyperdrive는 별도 Neon 스테이징 DB에 연결하며 주소는 이 계정의 Workers 하위 도메인을 사용합니다.
 [env.staging]
 name = "happy-riina-day-staging"
 workers_dev = true
@@ -41,12 +41,12 @@ run_worker_first = ["/api/*", "/health"]
 crons = []
 
 [env.staging.vars]
-BETTER_AUTH_URL = "https://staging.invalid"
-APP_ORIGIN = "https://staging.invalid"
+BETTER_AUTH_URL = "https://happy-riina-day-staging.mangang0713.workers.dev"
+APP_ORIGIN = "https://happy-riina-day-staging.mangang0713.workers.dev"
 
 [[env.staging.hyperdrive]]
 binding = "HYPERDRIVE"
-id = "00000000000000000000000000000000"
+id = "39043d8344464c938bc90b7109711217"
 
 [[env.staging.r2_buckets]]
 binding = "MEDIA_BUCKET"
