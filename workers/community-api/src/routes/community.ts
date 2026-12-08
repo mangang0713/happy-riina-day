@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
 import type { TurnstileResult } from '../turnstile';
 import type { WorkerEnv, WorkerVariables } from '../env';
+import { consumeMediaRequestBudget } from '../media-budget';
 import {
   cleanExpiredMediaUploads,
   deleteCommunityMedia,
@@ -889,7 +890,7 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
   community.post('/media', async (c) => {
     let reservationId: string | null = null;
     let objectPath: string | null = null;
-    let objectStored = false;
+    let objectWriteAttempted = false;
     try {
       const userId = await requireCommunityUser(c);
       const contentLength = Number(c.req.header('Content-Length'));
@@ -984,14 +985,17 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
       });
       objectPath = path;
 
+      // 개별 파일·작성자 검증과 용량 예약 후, 유료 R2 저장 작업 직전에 전체 일일 한도를 확인합니다.
+      await consumeMediaRequestBudget(database, 'write');
       try {
+        // 타임아웃이어도 R2에는 파일이 저장됐을 수 있어 실패 정리 대상으로 기억합니다.
+        objectWriteAttempted = true;
         await c.env.MEDIA_BUCKET.put(path, bytes, {
           httpMetadata: {
             contentType: detectedType,
-            cacheControl: 'private, max-age=60',
+            cacheControl: 'private, no-store',
           },
         });
-        objectStored = true;
       } catch {
         throw new MediaError(
           503,
@@ -1010,18 +1014,27 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
         byteSize: file.size,
       });
       reservationId = null;
-      objectStored = false;
+      objectWriteAttempted = false;
       return c.json({ mediaId }, 201);
     } catch (error) {
       if (reservationId) {
-        if (objectStored && objectPath) {
-          await c.env.MEDIA_BUCKET.delete(objectPath).catch(() => undefined);
+        let canReleaseReservation = true;
+        if (objectWriteAttempted && objectPath) {
+          try {
+            await c.env.MEDIA_BUCKET.delete(objectPath);
+          } catch {
+            // 삭제를 확인하지 못한 파일은 예약 용량을 유지해 만료 정리에서 다시 삭제합니다.
+            canReleaseReservation = false;
+          }
         }
-        await releaseMediaUpload(c.get('database'), reservationId).catch(
-          () => undefined,
-        );
+        if (canReleaseReservation) {
+          await releaseMediaUpload(c.get('database'), reservationId).catch(
+            () => undefined,
+          );
+        }
       }
       if (error instanceof MediaError) {
+        c.header('Cache-Control', 'no-store');
         return c.json({ code: error.code, error: error.message }, error.status);
       }
       if (error instanceof ApiError) return respondError(c, error);
@@ -1062,6 +1075,8 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
 
   /** 비공개 R2 사진은 부모 글의 공개 상태와 요청자의 권한을 매번 확인한 뒤 전달합니다. */
   community.get('/media/:mediaId', async (c) => {
+    // 복원 후에도 이전 404·일시 장애 응답이 남지 않도록 실패 응답도 저장하지 않습니다.
+    c.header('Cache-Control', 'no-store');
     try {
       const { rows } = await c.get('database').query<{
         object_path: string;
@@ -1139,6 +1154,8 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
         );
       }
 
+      // 공개 여부·작성자·관리자 권한을 통과한 사진만 전체 조회 예산을 사용합니다.
+      await consumeMediaRequestBudget(c.get('database'), 'read');
       const object = await c.env.MEDIA_BUCKET.get(media.object_path);
       if (!object) {
         return c.json(
@@ -1150,12 +1167,17 @@ export function createCommunityRoutes(services: CommunityRouteServices) {
       return new Response(object.body, {
         headers: {
           'Content-Type': media.content_type,
-          'Cache-Control': 'private, max-age=60',
+          // 숨김·삭제 후 다음 요청에서도 권한을 다시 확인하도록 사진을 캐시에 보관하지 않습니다.
+          'Cache-Control': 'private, no-store',
           'X-Content-Type-Options': 'nosniff',
           ETag: object.httpEtag,
         },
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof MediaError) {
+        c.header('Cache-Control', 'no-store');
+        return c.json({ code: error.code, error: error.message }, error.status);
+      }
       return c.json(
         { code: 'MEDIA_UNAVAILABLE', error: '사진을 불러오지 못했습니다.' },
         503,
