@@ -13,7 +13,9 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 
 ### 별도 스테이징 준비
 
-`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 현재 ID·주소는 자리 표시이고 실제 외부 자원에는 연결하지 않았습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
+`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포하고 기본 요청 13개를 확인했습니다. 12/7 세 소셜 로그인·복귀, Kakao 첫 닉네임 설정·계정 분리, 방명록·후기 작성/수정, 좋아요 전환, 실제 Turnstile과 R2 사진 업로드/조회를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. 기각한 QA 글·사진은 삭제됐고 나머지 QA 방명록·후기는 보존 중입니다. 최종 QA 자료 정리, 계정 탈퇴, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
+
+12/3 개발용 Google·X·Kakao 앱에 스테이징 callback을 추가 저장하고 기존 localhost callback도 유지됨을 재조회했습니다. Turnstile은 기존 호스트 4개를 보존한 채 스테이징 hostname을 추가했습니다. 12/4 해당 Worker의 secret 8개를 등록하고 값이 아닌 이름·암호화 유형만 조회했습니다. 실제 QA 범위와 DB 집계는 [스테이징 기록](../../docs/backend-migration/staging-preparation.md)에 날짜별로 남깁니다.
 
 `npm run worker:staging:build`는 타입 검사와 정적 번들, Wrangler 배포 dry-run입니다. 실행 전 `staging/.env.worker-staging.local`에 공개 site key가 필요하며, 원격 비밀값은 별도로 Worker secret에 등록해야 합니다. 운영 데이터 이전·실제 배포 명령은 포함하지 않습니다. 플랜·계정·OAuth·DB·버킷 설정은 [스테이징 준비 안내](../../docs/backend-migration/staging-preparation.md)를 따릅니다.
 
@@ -43,13 +45,33 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - `/api/v1/reports`, `/api/v1/admin/reports`, `/api/v1/admin/hidden-content`: 신고 제출·관리자 검토·숨김 목록 조회. 신고자는 본인에게 신고 대상 글을 숨길 수 있고, 본인 글 신고 및 중복 신고는 거절합니다.
 - `/api/v1/admin/content/:type/:id/hide|restore`: 관리자가 사유와 함께 글을 숨기고 복원합니다. 숨김 후 7일을 보존 기간으로 둡니다.
 - `/api/v1/content/:type/:id/appeals`, `/api/v1/admin/appeals/:appealId/decision`, `/api/v1/me/content`: 작성자 이의제기, 관리자 승인·기각, 내 게시글과 이의제기 결과 조회. 승인하면 자동 복원하고, 기각하면 글과 사진을 삭제한 뒤 기각 사유만 7일 동안 보존합니다.
-- 15분 간격 Cron은 7일 보존 기한이 지난 숨김 글과 만료된 이의제기 결과 안내를 제한된 배치로 정리합니다. 대기 중인 이의제기가 있는 글은 purge하지 않습니다.
+- Cron 처리 코드는 7일 보존 기한이 지난 숨김 글과 만료된 이의제기 결과 안내를 제한된 배치로 정리하며 대기 중인 이의제기 글은 보존합니다. 기본 설정은 15분 간격이지만 별도 스테이징 예약은 현재 비활성화되어 있어 실제 예약 실행은 아직 검증하지 않았습니다.
 - `POST /api/auth/delete-user`: Better Auth의 최근 로그인 확인(기본 24시간 이내)을 거쳐 계정을 삭제합니다. 삭제 전 방명록·후기는 `익명 사용자`로 보존하고, 좋아요·작성자 이의제기·계정 소유 사진·진행 중 사진 예약을 지우며 저장량을 정산합니다. Better Auth가 소셜 계정·세션·프로필·관리자 권한을 제거하고, 신고 기록은 신고자 계정 연결을 끊어 보존합니다.
 - `migrations/0001_better_auth.sql`~`0003_media_upload_reservations.sql`: 로컬 파일럿용 PostgreSQL 스키마 및 업로드 예약 필드
+- `migrations/0004_media_daily_usage.sql`: 사이트 전체 사진 호출의 일일 집계 테이블. 로컬 임시 QA 스키마에서 검증한 뒤 12/3 Neon 스테이징에 적용했습니다. 기존 로컬 public 스키마는 아직 미적용입니다.
 
-신고·관리·이의제기·7일 만료 정리·계정 삭제까지 로컬 Worker 파일럿에 구현되어 있습니다. Worker 모드에서 Google OAuth 로그인을 확인했고, 사용자가 X·Kakao 로컬 로그인을 완료했다고 확인했습니다. 방명록·후기 쓰기 요청은 서버의 Turnstile Siteverify를 통과해야 저장됩니다. Neon Hyperdrive·Cloudflare R2 연결과 기존 사용자·콘텐츠 이전은 하지 않았습니다. GitHub Pages 공개 화면과 Supabase 운영 데이터는 변경하지 않았습니다.
+신고·관리·이의제기·7일 만료 정리·계정 삭제까지 로컬 Worker 파일럿에 구현되어 있습니다. Worker 모드에서 Google OAuth 로그인을 확인했고, 사용자가 X·Kakao 로컬 로그인을 완료했다고 확인했습니다. 방명록·후기 쓰기 요청은 서버의 Turnstile Siteverify를 통과해야 저장됩니다. 별도 Neon·Hyperdrive와 원격 R2의 기본 저장·조회·QA 자료 삭제와 사용량 반환을 확인했습니다. 스테이징의 신고·관리·이의제기 승인/기각과 작성자 결과까지 확인했습니다. 최종 QA 자료 정리, 계정 탈퇴, 여러 장 사진의 부분 실패·재시도, 원격 한도·중단 스위치·Cron 검증과 기존 사용자·콘텐츠 이전은 남아 있습니다. GitHub Pages 공개 화면과 Supabase 운영 데이터는 변경하지 않았습니다.
 
-업로드는 먼저 PostgreSQL 트랜잭션으로 계정·전체 사용량을 잠그고 10분간 용량을 예약합니다. 파일 저장 또는 DB 확정에 실패하면 R2 객체와 예약을 정리하고, 다음 업로드 요청 시 만료된 예약도 제한된 개수씩 청소합니다. R2 파일은 공개 URL로 노출하지 않으며 Worker가 게시물 공개 상태와 신고자별 숨김 여부를 확인한 뒤 전달합니다.
+업로드는 먼저 PostgreSQL 트랜잭션으로 계정·전체 사용량을 잠그고 10분간 용량을 예약합니다. 파일 저장 또는 DB 확정에 실패하면 R2 객체를 정리한 뒤 예약을 해제합니다. 저장 결과가 불확실하거나 삭제 정리까지 실패하면 예약량을 유지하고, 다음 업로드 요청 시 만료된 예약을 제한된 개수씩 다시 정리합니다. R2 파일은 공개 URL로 노출하지 않으며 Worker가 게시물 공개 상태와 신고자별 숨김 여부를 확인한 뒤 전달합니다.
+
+### 사진 일일 요청 상한
+
+`media-budget.ts`는 R2 호출 직전에 계정·익명 방문자를 합친 사이트 전체 사용량을 DB에서 확인합니다. 관리자도 이 상한을 우회하지 않습니다.
+
+| 작업 | 한국 시간 하루 상한 | 초과 응답 |
+|---|---:|---|
+| 사진 조회 (`get`) | 50,000회 | `429 MEDIA_DAILY_READ_LIMIT_REACHED` |
+| 업로드 (`put`) | 1,000회 | `429 MEDIA_DAILY_WRITE_LIMIT_REACHED` |
+
+`media_daily_usage`에 한국 날짜·작업 종류·시도 횟수만 저장하며 사용자 ID·IP·사진 경로는 기록하지 않습니다. DB가 날짜를 정하고 조건부 증가를 한 문장으로 실행해 동시 요청의 초과 허가를 막도록 구성했습니다. 자정이 지나면 새 날짜의 예산을 사용하므로 초기화 Cron은 필요하지 않습니다. 사용량 DB 오류나 미적용 테이블은 `503 MEDIA_USAGE_UNAVAILABLE`로 처리하고 R2를 호출하지 않습니다.
+
+권한·파일·저장량 검사를 통과한 요청만 집계합니다. R2가 실패한 시도도 횟수는 돌려주지 않으며, 삭제 작업은 이 예산으로 막지 않습니다. 업로드 예산이 부족하면 이미 잡은 파일 용량 예약을 해제합니다. 사진 요청 제한은 글 목록·정적 지도·기존 신고와 삭제 API의 전체 중단 스위치가 아닙니다.
+
+**적용 상태:** 12/3 실제 로컬 PostgreSQL의 임시 QA 스키마에서 동시 요청과 날짜별 집계 검사 3개가 통과했습니다. 검사 후 해당 스키마는 제거됐고 기존 public 테이블 18개·방명록 4건·후기 1건·사진 1건은 그대로였습니다. 이후 Neon 스테이징에 `0004`를 적용하고 COMMIT을 확인했습니다. 앱 역할의 SELECT/INSERT/UPDATE만 허용되고 DELETE/TRUNCATE와 PUBLIC 권한은 없습니다. 12/4 상한 코드를 배포했으며 12/7 QA 정리 직후 원격 집계는 12/4 읽기 1·쓰기 1, 12/7 읽기 10·쓰기 1입니다. QA 사진 삭제에 따라 저장량은 8,116→4,058→0바이트로 줄었고 계정·전체 사용량과 예약량 모두 0을 확인했습니다. 파일 삭제와 별개로 이미 사용한 일일 호출 집계는 유지됩니다. 원격 한도 경계 QA는 남아 있습니다. 기존 로컬 public 스키마는 아직 미적용이며 `compose up`만으로 새 SQL이 자동 적용되지 않습니다. 미적용 DB에서는 새 사진 요청이 안전하게 거절됩니다. 운영 Supabase에는 이 파일을 적용하지 않습니다.
+
+12/7 승인 후 사진 성공 응답과 신규 R2 객체의 캐시 정책을 `private, no-store`로 보완해 스테이징에 배포했습니다. 사진 조회의 오류 응답도 `no-store`를 적용해 복원 후 이전 404·일시 장애가 재사용되지 않게 합니다. 최종 버전은 `be2313af-05eb-4e1b-a974-9b88f398a09a`이며 삭제된 QA 사진 두 URL의 `404 NOT_FOUND`·`no-store`를 원격 확인했습니다. 브라우저에 이미 표시된 사진까지 회수하는 기능은 아닙니다.
+
+이 제한은 이 Worker의 두 사진 경로에 대한 호출 예산입니다. Cloudflare 계정 전체의 실제 청구액이나 다른 버킷·대시보드·S3 클라이언트 사용을 제한하는 기능이 아니며, Workers·Neon·OAuth 등 다른 서비스 요금도 포함하지 않습니다. 기존 800MiB 저장량 제한과 별개이며, 무료 운영 여부는 파일 정리 및 계정 전체 사용량까지 검증해야 합니다.
 
 ### 글쓰기 검증과 오류 응답
 
@@ -74,6 +96,8 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - 모든 사용자 기능과 롤백을 검증하기 전에는 GitHub Pages 주소 변경, 데이터 쓰기 원본 전환, Supabase 삭제를 하지 않습니다.
 
 ## 현재 로컬 검증 기록
+
+아래 초기 검증은 당시의 로컬 구현 상태를 보존한 기록입니다. 후속 원격 연결·스테이징 QA 결과는 위의 스테이징 현황과 상세 기록을 기준으로 확인합니다.
 
 - `npm run worker:typecheck`, `npm run worker:test` (기본 테스트와 moderation 통합 테스트; `WORKER_TEST_DATABASE_URL` 설정 시 Docker PostgreSQL에서 실제 로컬 DB 통합 검증), `npm run lint`, `npm run format:check`, `npm run build`, `npm run worker:build`를 통과했습니다.
 - Wrangler 로컬 실행에서 `/health`, `/api/health`, `/api/v1/providers`가 200, 알 수 없는 `/api/*`가 JSON 404를 반환했고 `/`, `/archive`, `/guestbook`, 일정 상세 경로가 정적 SPA 페이지로 제공되는 것을 확인했습니다.

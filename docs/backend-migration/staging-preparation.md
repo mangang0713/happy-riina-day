@@ -1,6 +1,8 @@
 # Worker 스테이징 준비
 
-확인일: 2026-11-27. 이 문서는 별도 테스트 환경의 준비 절차이며 운영 전환 완료 기록이 아닙니다. Supabase와 GitHub Pages는 계속 운영 원본입니다. 스테이징에는 합성 QA 자료만 사용합니다.
+최종 확인일: 2026-12-08. 이 문서는 별도 테스트 환경의 준비 절차이며 운영 전환 완료 기록이 아닙니다. Supabase와 GitHub Pages는 계속 운영 원본입니다. 스테이징에는 합성 QA 자료만 사용합니다.
+
+**현재 상태:** 세 소셜 로그인과 계정 분리, 커뮤니티 작성·수정·좋아요, 실제 Turnstile과 사진 저장·조회·삭제·사용량 반환을 확인했습니다. 최종 스테이징 배포 버전은 `be2313af-05eb-4e1b-a974-9b88f398a09a`입니다. 승인한 X 관리자 1명으로 신고·사유부 숨김·복원과 이의제기 승인 후 자동 재공개, 기각 후 본문·사진 삭제 및 작성자 사유 안내까지 확인했습니다. 새 QA 자료 중 기각한 방명록과 사진 1장은 삭제됐고, 승인해 복원한 방명록 1건·사진 1장과 후기 1건은 공개 상태로 보존 중입니다. 최종 QA 자료 정리, 계정 탈퇴, 원격 한도·중단 스위치와 Cron 검증 및 운영 데이터 이전은 남아 있습니다. 스테이징 Cron은 비활성화 상태이므로 실제 7일 후 자동 정리는 미검증입니다. 아래 날짜별 기록의 당시 상태와 현재 상태를 구분합니다.
 
 ## 코드에서 분리한 범위
 
@@ -13,7 +15,7 @@
 | 사진 | Wrangler 로컬 R2 | 별도 private R2 버킷 | 기존 Supabase Storage |
 | 프런트 설정 | 루트 `.env.local` | `workers/community-api/staging/.env.worker-staging.local` | 기존 Actions 변수 |
 
-`wrangler.toml`의 `env.staging`에 별도 Worker 이름·R2 버킷·Hyperdrive binding을 명시했습니다. ID와 `staging.invalid`는 실제 자원 생성 후 바꿀 자리 표시입니다. 초기 Cron은 비워 두었습니다. 정리 작업이 DB를 주기적으로 깨워 컴퓨트를 사용하거나 미검증 자료를 삭제하는 것을 피하고, 예약 실행은 QA 후 별도로 켭니다.
+`wrangler.toml`의 `env.staging`에 별도 Worker 이름·R2 버킷·Hyperdrive binding을 명시했습니다. Hyperdrive ID는 12/2 생성한 실제 스테이징 연결로 반영했고, 주소는 확인한 계정 하위 도메인과 Worker 이름으로 구성했습니다. 이 설정만으로 사이트가 배포된 것은 아닙니다. 초기 Cron은 비워 두었습니다. 정리 작업이 DB를 주기적으로 깨워 컴퓨트를 사용하거나 미검증 자료를 삭제하는 것을 피하고, 예약 실행은 QA 후 별도로 켭니다.
 
 스테이징 빌드는 별도 환경 폴더만 읽으므로 루트 `.env.local`의 Turnstile 키를 자동으로 가져오지 않습니다. site key가 없으면 빌드를 중단합니다. CI에서 명시적으로 전달한 같은 이름의 환경변수는 Vite 규칙에 따라 우선합니다. Worker 모드의 Supabase SDK 비활성화는 스테이징에도 적용합니다.
 
@@ -37,7 +39,7 @@ R2는 별도 구독의 checkout이 필요합니다. 무료 포함량이 있어�
 ## 외부 계정 준비 순서
 
 1. **계정과 플랜 확인:** Cloudflare와 Neon에 로그인하고 Free 플랜과 기존 사용량을 확인합니다. Cloudflare CLI 로그인은 브라우저 세션과 별개입니다. 새 권한 동의·결제 절차는 사용자 확인 후 진행합니다.
-2. **Neon:** 운영과 분리된 `happy-riina-day-staging` 프로젝트를 만듭니다. PostgreSQL 17과 가장 가까운 가용 지역을 확인합니다. 빈 스테이징 DB에만 `0001_better_auth.sql` → `0002_community.sql` → `0003_media_upload_reservations.sql`을 적용합니다. 운영 Supabase 데이터를 복사하지 않습니다.
+2. **Neon:** 운영과 분리된 `happy-riina-day-staging` 프로젝트를 만듭니다. PostgreSQL 17과 가장 가까운 가용 지역을 확인합니다. 빈 스테이징 DB에만 `0001_better_auth.sql` → `0002_community.sql` → `0003_media_upload_reservations.sql` → `0004_media_daily_usage.sql` 순서로 검토·적용합니다. 운영 Supabase 데이터를 복사하지 않습니다.
 3. **DB 권한:** 마이그레이션 계정과 앱 실행 계정을 구분합니다. 실행 계정에는 해당 DB 연결·스키마 사용·업무 테이블 DML 등 필요한 권한만 부여하고 역할·스키마 관리 권한은 주지 않습니다. 연결 문자열과 비밀번호는 Git·문서·터미널 출력에 남기지 않습니다.
 4. **Hyperdrive:** Neon의 직접 연결 주소를 사용하고 Neon connection pooling 선택은 해제합니다. `happy-riina-day-staging` 전용 연결을 만들며 **query caching은 비활성화**합니다. 인증·세션·관리자 권한·숨김 상태와 저장 직후 조회가 오래된 결과를 읽으면 안 됩니다. 이 앱은 한 DB client를 공유하므로 초기에는 전체 쿼리 캐시를 끕니다. [Neon 연결 안내](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/), [캐시 비활성화 기준](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/)
 5. **R2:** 구독과 비용 조건 확인 후 `happy-riina-day-staging-media`를 Standard로 만듭니다. `r2.dev` 공개 URL·custom domain 공개는 켜지 않습니다. 객체는 Worker의 게시물·작성자·관리자 권한 검사를 거쳐 전달합니다.
@@ -64,10 +66,367 @@ git diff --check
 
 자리 표시 ID나 모의 site key로 dry-run이 통과해도 실제 자원·OAuth·Turnstile 연결 성공을 의미하지 않습니다. 실제 자원 ID·비밀값·플랜·호스트를 확인하기 전에는 배포하지 않습니다.
 
-## 준비 단계에서 확인한 결과
+## 2026-11-27 빌드 준비 단계에서 확인한 결과
 
 - 전용 site key가 없는 상태에서 스테이징 프런트 빌드가 안내 오류와 종료 코드 1로 중단됐습니다. 루트 `.env.local`에 키가 있어도 자동으로 가져오지 않았습니다.
 - 실행 프로세스에만 모의 공개 값 `staging-build-check-placeholder`를 지정해 `worker:staging:build`의 타입 검사·프런트 빌드·Wrangler dry-run을 통과했습니다. 실제 키 파일이나 원격 자원을 만들지 않았습니다.
 - 스테이징 프런트에는 Worker API가 포함됐고 Supabase SDK·endpoint는 포함되지 않았습니다. 로컬 비밀값이 정적 산출물에 포함되지 않은 것도 값 출력 없이 확인했습니다. 스테이징은 `/assets/`, 기본 공개 빌드는 `/happy-riina-day/assets/`를 사용합니다.
 - 커뮤니티 클라이언트 검사 6개가 통과했습니다. 스테이징에서도 Supabase 관리자 자동 등록을 건너뛰는 경계를 포함하며, 기존 사진 업로드 검사 4개는 유지됩니다.
 - 기본 `npm run build`, `npm run lint`, Worker 타입 검사와 `git diff --check`가 통과했습니다. 원격 연결·CPU 사용량·Cron 실행·Neon/R2 실제 사용량은 아직 검증하지 않았습니다.
+
+## 2026-12-02 외부 스테이징 준비 결과
+
+운영 자료를 복사하지 않고 새 Neon Free 프로젝트에 빈 스키마만 준비했습니다. 아래의 `production`은 **새 스테이징 프로젝트 안의 Neon 기본 브랜치 이름**이며 공개 서비스의 운영 DB가 아닙니다.
+
+| 항목 | 실제 확인한 상태 |
+|---|---|
+| 프로젝트 | `happy-riina-day-staging` (`proud-mountain-10359481`) |
+| Neon 브랜치 | `production` (`br-morning-dawn-bimc4o2q`) |
+| DB | `happy_riina_day_staging` |
+| 위치·버전 | AWS Singapore, PostgreSQL 17.12 |
+| 마이그레이션 | `0001`은 12/1, `0002`·`0003`은 12/2, `0004`는 12/3에 적용. 각각 명시적 트랜잭션의 COMMIT 확인 |
+| 테이블·행 수 | 12/2 public 테이블 18개에서 12/3 집계 테이블 추가 후 19개. `community_settings`만 1행이며 사용자·글·후기·사진·집계는 0행 |
+| 사진 예약 구조 | `parent_type`·`parent_id`·`object_path` 3열, 부모 연결 CHECK와 추가 인덱스 3개 확인 |
+| 익명 DB 테이블 권한 | `PUBLIC`에 부여된 테이블 권한 0건 |
+| 저장 한도 | 838,860,800 bytes(800MiB), 사용·예약 0 bytes |
+| 쓰기·조회 스위치 | 커뮤니티·업로드·미디어 조회 모두 초기값 true. Worker는 아직 미연결 |
+| 앱 DB 역할 | `happy_riina_day_app` 생성·권한 검증 완료. 사용자의 초기 비밀번호 설정 후 Hyperdrive의 연결 검사·구성 생성 성공 |
+| Hyperdrive | `happy-riina-day-staging`, ID `39043d8344464c938bc90b7109711217`. 앱 계정·직접 연결 호스트·DB와 캐싱 비활성화 저장 확인 |
+| Workers 주소 | 계정 하위 도메인 `mangang0713.workers.dev` 확인 후 예정 주소를 설정. 12/4 `https://happy-riina-day-staging.mangang0713.workers.dev`에 테스트 배포 |
+| R2 | 12/3 사용자 결제 절차 완료 후 활성화 확인. `happy-riina-day-staging-media` Standard 버킷 생성, 공개 액세스 사용 안 함, 파일 0 bytes |
+| Worker | 12/4 secret 8개 등록·테스트 배포 완료. 기본 요청 13개 확인. R2 binding을 사용하는 실제 사진 요청은 미검증 |
+
+Cloudflare 계정의 이메일 인증도 확인했습니다. 비밀값·DB 비밀번호·연결 문자열은 문서나 출력에 남기지 않았습니다. Neon의 추가 Object Storage·Functions·Auth 등은 활성화하지 않았습니다. 테이블 구조 확인은 원격 앱 연결·로그인·CRUD·Turnstile 성공 검증을 대신하지 않습니다.
+
+### 앱 전용 DB 역할 구성과 남은 연결 단계
+
+Neon Console/API의 기본 역할 생성은 `neon_superuser` 멤버십을 부여할 수 있으므로, SQL로 권한이 제한된 역할을 구성합니다. [Neon 역할 관리](https://neon.com/docs/manage/roles)
+
+아래 SQL은 **2026-12-02 사용자 승인 후 스테이징 DB에 적용했고 COMMIT을 확인했습니다**. 적용 내용 보존용이며 재실행할 명령이 아닙니다. 동일한 역할이 이미 있으면 기존 권한을 임의로 바꾸지 않고 중단합니다. 비밀번호는 포함하지 않습니다.
+
+```sql
+begin;
+do $$
+begin
+  if current_database() <> 'happy_riina_day_staging' then
+    raise exception '스테이징 DB에서만 실행할 수 있습니다.';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'happy_riina_day_app') then
+    raise exception '기존 역할을 먼저 검토해야 합니다.';
+  end if;
+  create role happy_riina_day_app login nosuperuser nocreatedb nocreaterole
+    noinherit noreplication nobypassrls password null;
+end $$;
+
+grant connect on database happy_riina_day_staging to happy_riina_day_app;
+grant usage on schema public to happy_riina_day_app;
+grant select, insert, update, delete on
+  "user", session, account, verification, profiles, user_media_usage,
+  guestbook_posts, schedule_likes, schedule_reviews, community_media,
+  content_reports, media_quota_reservations, community_rate_limits,
+  community_public_rate_limits, content_appeals, content_appeal_results
+  to happy_riina_day_app;
+grant select on admin_members to happy_riina_day_app;
+grant select, update on community_settings to happy_riina_day_app;
+commit;
+```
+
+- UUID·text 키만 사용하므로 sequence 권한은 추가하지 않습니다. 스키마·역할 생성, 테이블 소유권, TRUNCATE, 관리자 명단 수정 권한도 부여하지 않습니다. 향후 새 테이블은 필요한 권한을 별도 검토합니다.
+- 생성 직후에는 비밀번호가 없어 비밀번호 인증으로 접속할 수 없습니다. 실제로 Neon Console의 Reset password가 `cannot update password for role without password`로 실패했습니다. 비밀번호가 없는 SQL 역할을 Console에서 바로 초기 설정할 수 있다고 안내한 경로는 이번 계정에서 유효하지 않았습니다. 계정을 삭제하거나 권한을 높이지 않고 초기 비밀번호부터 등록해야 합니다.
+- 연결 전 `pg_roles`의 superuser/createdb/createrole/bypassrls가 모두 false인지, 관리자 역할 멤버십과 DB·스키마·테이블 소유권이 없는지, public 스키마 CREATE 및 admin_members 쓰기·테이블 TRUNCATE 권한이 없는지 확인합니다. 명시한 DML 권한과 실제 Worker 요청도 확인합니다.
+- 적용 직후 실제 권한 조회 결과: superuser·createdb·createrole·inherit·replication·bypassrls 모두 false, 역할 멤버십 0개, DB·스키마·public 객체 소유 0개였습니다. DB CONNECT·public USAGE는 true, DB CREATE·public CREATE는 false였습니다. 16개 테이블의 SELECT/INSERT/UPDATE/DELETE, 관리자 명단 SELECT만, 운영 설정 SELECT/UPDATE만 허용됨을 확인했습니다. TRUNCATE 가능 테이블과 타인에게 재부여 가능한 테이블 권한은 각각 0개였습니다.
+- 초기 설정 대안으로 스테이징 DB·제한된 앱 역할을 확인하고, DB 내부에서 무작위 임시 비밀번호를 생성해 SCRAM-SHA-256으로 설정하는 SQL을 Editor에 준비했습니다. 비밀번호 값 자체는 Editor 입력문이나 결과에 포함하지 않습니다. 사용자가 초기 설정·Reset password 절차를 마쳤다고 알려왔고 이후 Hyperdrive 연결 생성에도 성공했습니다. SQL Run의 화면 결과 자체는 사용자 확인과 구분합니다. [Neon의 SQL 비밀번호 설정 안내](https://neon.com/docs/manage/roles)
+- 최종 비밀번호는 사용자가 직접 설정·보관하며 채팅·문서·명령 인수에 붙여 넣지 않습니다. 사용자가 Hyperdrive 암호 칸에 직접 입력하고 연결 생성을 승인했습니다. 연결 문자열·비밀번호는 Git이나 도구 출력에 남기지 않았습니다. 권한 카탈로그 검증과 연결 생성 성공은 실제 Worker API 동작 검증을 대체하지 않습니다.
+- Neon Connection details에서 `happy_riina_day_app`을 선택하고 Connection pooling을 껐습니다. 직접 연결 호스트 `ep-silent-dust-biecex80.c-5.ap-southeast-1.aws.neon.tech`, 포트 5432와 스테이징 DB로 Hyperdrive를 생성했습니다. 저장된 설정 화면에서 계정·호스트·DB·캐싱 비활성화, 최대 연결 수 20, SSL 모드 `require`를 확인했습니다. Cloudflare 안내상 이 기본 모드는 TLS 암호화와 WebPKI 기반 서버 인증서 검증을 수행합니다. 사용자 지정 CA·클라이언트 인증서는 추가하지 않았습니다. [Hyperdrive TLS 안내](https://developers.cloudflare.com/hyperdrive/configuration/tls-ssl-certificates-for-hyperdrive/)
+- 실제 Hyperdrive ID는 `env.staging.hyperdrive`에만 반영했습니다. 기본 로컬 DB 연결, 미생성 R2 버킷 이름, Cron 비활성화는 유지합니다. Worker 배포·실제 API 요청·스테이징 OAuth와 Turnstile 검증은 아직 진행하지 않았습니다.
+- 이 역할은 서버가 사용하는 계정입니다. 브라우저에는 제공하지 않습니다. 사용자별·관리자별 권한은 Hono가 요청마다 검사하므로 역할 분리만으로 기능 QA가 끝난 것은 아닙니다.
+- Neon의 **connection pooling을 끈 직접 연결**을 사용해 Cloudflare Hyperdrive에 연결합니다. 연결 문자열 전달은 해당 앱 역할과 위 스테이징 DB로 한정해 확인받고, query caching은 계속 끕니다. [Cloudflare Neon 연결 안내](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/neon/)
+
+R2 구독은 무료 포함량을 초과하면 청구되고 자동 갱신될 수 있으므로 최종 구독 동의 직전에 확인받습니다. DB 역할·Hyperdrive 연결·R2 준비가 끝나도 실제 스테이징 배포와 운영 데이터 이전은 별도 단계입니다.
+
+### Hyperdrive ID 반영 후 검사
+
+- `npm run build`, `npm run lint`, Worker 타입 검사를 포함한 `npm run worker:staging:build`, `git diff --check`가 통과했습니다.
+- 스테이징 빌드는 실행 프로세스에만 모의 공개 site key를 지정했습니다. 실제 Turnstile 연결 검증은 아닙니다. Wrangler dry-run 출력에서 새 Hyperdrive ID와 스테이징 R2 이름, `staging.invalid` 주소를 확인했으며 실제 업로드·배포는 하지 않았습니다.
+- R2 이름이 dry-run에 표시되어도 버킷의 실제 존재를 의미하지 않습니다. R2 구독·버킷·실제 Worker 주소·스테이징 전용 secret/OAuth callback·Turnstile 준비와 원격 기능 QA가 남아 있습니다.
+- 지도 번들 크기와 정적/동적 import 혼용에 대한 기존 빌드 경고는 남아 있습니다. 이번 변경으로 기능 코드나 DB 스키마를 추가하지 않았으므로 API 테스트를 다시 실행한 것으로 기록하지 않습니다.
+
+### 예정 주소와 공개 배포 전 남은 조건
+
+Cloudflare Workers 목록에서 계정 하위 도메인 `mangang0713.workers.dev`와 아직 생성된 애플리케이션이 없음을 확인했습니다. `BETTER_AUTH_URL`과 `APP_ORIGIN`은 예정 주소 `https://happy-riina-day-staging.mangang0713.workers.dev`로 맞췄습니다. 이 주소의 실제 제공·OAuth 복귀 동작은 아직 검증하지 않았습니다.
+
+주소 변경 후 Wrangler의 `--dry-run --env staging`과 `git diff --check`가 통과했습니다. 당시 로컬 스테이징 프런트 환경 파일과 `.dev.vars.staging`은 없었으며, 12/3 별도 파일로 준비한 결과는 아래에 기록합니다. 개발용 콜백과 Turnstile hostname은 이후 12/3 추가 저장했으며 Worker secret 원격 등록과 실제 인증 QA는 남아 있습니다.
+
+개발용 소셜 앱에 **2026-12-03 추가 저장한 콜백**은 다음과 같습니다. 기존 localhost 콜백과 운영 Supabase 앱 설정은 유지했습니다. Worker는 아직 미배포이며 이 주소를 통한 실제 로그인 성공은 검증하지 않았습니다.
+
+- Google: `https://happy-riina-day-staging.mangang0713.workers.dev/api/auth/callback/google`
+- X: `https://happy-riina-day-staging.mangang0713.workers.dev/api/auth/callback/twitter`
+- Kakao: `https://happy-riina-day-staging.mangang0713.workers.dev/api/auth/callback/kakao`
+- Turnstile 허용 hostname: `happy-riina-day-staging.mangang0713.workers.dev`
+
+공개 전환을 결정하기 전에는 아래 순서를 완료해야 합니다.
+
+1. R2 구독 조건에 대한 명시적 동의 후 private Standard 버킷을 만들고 공개 URL·도메인을 켜지 않습니다. 12/2 활성화 클릭은 자동 승인 검토가 정확한 구독 동의 부족을 이유로 거절하여 실행되지 않았습니다.
+2. 스테이징 전용 Better Auth secret, OAuth 값과 Turnstile 값을 등록하고 개발용 제공자의 새 콜백을 준비합니다. 로컬 Better Auth secret은 재사용하지 않습니다.
+3. 별도 승인 후 테스트 Worker를 배포하여 소셜 로그인·프로필·글·사진·신고·관리·이의제기·삭제와 실패 경로를 실제 새 주소에서 QA합니다.
+4. 사용량·중단 스위치·Cron·모바일 쿠키를 확인하고 실제 데이터의 반복 이관·행 수/관계/파일 해시 대조·복구를 검증합니다. 그 전까지 Supabase와 GitHub Pages가 운영 원본입니다.
+
+테스트 Worker 배포와 공개 서비스 전환은 서로 다른 승인 단계입니다. 이번 준비에서는 둘 다 실행하지 않았습니다.
+
+### 2026-12-03 R2 활성화 시도: 결제수단 등록 단계에서 중단
+
+사용자가 R2 구독 활성화 시도를 명시적으로 승인하면서, 결제수단 등록을 요구하면 그때 다시 결정하겠다고 요청했습니다. 안내된 무료 포함량·초과 과금·자동 갱신 조건의 `내 계정에 R2 구독 추가`를 눌렀고, `/r2/checkout/payment`에서 카드 번호·유효기간·보안 코드·청구 주소 및 마지막 `R2 활성화` 버튼을 확인했습니다.
+
+사용자가 정한 중단 조건에 따라 이 화면에서 멈췄습니다. 결제수단 선택·결제정보 입력·최종 활성화는 실행하지 않았고 R2 버킷도 만들지 않았습니다. 구독 활성화가 완료된 것으로 기록하지 않습니다. 다음 단계는 사용자의 결제수단 등록 여부 결정이며, 등록을 보류하면 원격 사진 저장소 연결은 대기하고 로컬 R2로 검증할 수 있는 작업만 계속합니다.
+
+### 2026-12-03 사진 요청 상한: 로컬 코드 구현
+
+사용자가 결제 정보 입력을 직접 진행하는 동안, 앞서 제안한 사진 조회 50,000회/일·업로드 1,000회/일 상한을 Worker에 연결했습니다. 한국 날짜별 DB 카운터를 R2 `get`·`put` 직전에 조건부 증가합니다. 계정·익명 요청을 모두 합치고 관리자도 우회하지 않으며, 실패한 저장소 시도도 집계합니다. 사진 삭제·텍스트 조회·정적 지도는 이 상한으로 막지 않습니다.
+
+- 추가 파일: `media-budget.ts`, 단위·HTTP 경계·로컬 PostgreSQL 통합 테스트, `0004_media_daily_usage.sql`.
+- DB가 응답하지 않거나 새 테이블이 없으면 `503 MEDIA_USAGE_UNAVAILABLE`, 당일 한도 소진 시 읽기·쓰기별 오류 코드와 HTTP 429를 반환하고 유료 R2 호출을 생략합니다.
+- 업로드가 예산 확인에서 막히면 파일 저장 없이 용량 예약을 해제합니다. R2 저장 결과가 불확실하거나 DB 확정 실패 후 파일 정리도 실패하면 예약 용량을 유지해 만료 정리에서 다시 삭제합니다. 삭제 실패 파일이 용량 집계 밖에 남는 경로를 줄이기 위한 보완입니다.
+- 코드 검사에서는 실제 Cloudflare·운영 사진을 사용하지 않습니다. SQL 적용·Neon 권한 추가·실제 배포는 실행하지 않았습니다. 새 마이그레이션을 적용하기 전에는 새 Worker의 사진 기능이 차단됩니다.
+- 최초 검사 시 Docker 엔진 연결이 없어 실제 PostgreSQL 검사는 건너뛰었습니다. 이후 Rancher Desktop을 시작해 실행한 결과는 아래 로컬 DB 검사 항목에 구분해 기록합니다.
+- 검증 결과: Worker 테스트 58개 통과·DB 통합 테스트 6개 건너뜀, `npm run worker:typecheck`, `npm run build`, `npm run lint`, 변경한 TypeScript 파일의 Prettier 검사와 `git diff --check` 통과입니다. 추가한 테스트는 22개이며 모의 사용량 DB·R2로 한도 경계, 장애 시 차단, 권한 미통과 시 미집계, 저장소 호출 순서, 예약 해제/유지와 Turnstile 거절 유지를 확인했습니다.
+- 모의 공개 site key를 프로세스에만 지정한 `npm run worker:staging:build`도 통과했습니다. 실제 업로드·Worker 배포는 하지 않았고 R2 버킷의 존재나 실제 요청 집계를 검증한 결과로 사용하지 않습니다.
+
+이 장치는 계정 전체 청구액의 절대 상한이 아닙니다. 다른 R2 경로·버킷, 저장 파일의 실제 정리 상태, 다른 Cloudflare·Neon·OAuth 서비스의 사용량은 별도로 확인합니다. 결제 화면을 자동으로 조작하거나 공개 배포를 진행하지 않았습니다.
+
+### 2026-12-03 R2 활성화 확인과 비공개 버킷 생성
+
+사용자가 결제 정보 입력을 직접 완료했다고 알린 뒤 R2 Overview에서 구독 활성화를 확인했습니다. 활성화 화면의 청구 기간은 12/3~1/3이며, 버킷 생성 직전 표시 사용량은 저장 0 bytes·Class A/B 0회·청구 사용량 $0.00였습니다. 사용량 집계에는 지연이 있을 수 있고 이 화면 수치가 향후 비용을 보장하지 않습니다. 결제 정보는 읽거나 문서에 기록하지 않았습니다.
+
+`happy-riina-day-staging-media`를 기본 위치 선택인 Asia Pacific·Standard로 생성했습니다. 생성된 버킷의 공개 액세스가 `사용 안 함`이고 크기가 0 bytes인 것을 확인했습니다. 파일 업로드·공개 r2.dev·사용자 지정 도메인·S3 접근 키 생성은 하지 않았습니다. `wrangler.toml`의 스테이징 버킷 이름과 일치하며 실제 Worker를 배포하거나 사진 요청을 실행하지는 않았습니다.
+
+원격 사용량 차단을 적용하려면 로컬 SQL 동시성 검증 후 `0004`를 검토·적용해야 합니다. R2 구독 활성화 자체가 사진 일일 상한 코드를 실행하거나 계정 전체 과금을 차단하는 것은 아닙니다.
+
+### 2026-12-03 실제 로컬 DB 검사와 다음 순서
+
+- Rancher Desktop을 공식 `rdctl`의 백그라운드 시작 명령으로 실행했고 기존 PostgreSQL 컨테이너가 healthy 상태임을 확인했습니다. 볼륨 삭제·초기화나 기존 다른 컨테이너 변경은 하지 않았습니다.
+- 제한된 실행 환경에서는 `connect EACCES 127.0.0.1:5433`으로 연결 전에 실패했습니다. 로컬 연결을 허용한 실행에서 `media-budget.integration.test.ts`의 3개 검사가 모두 통과했습니다. 새 임시 QA 스키마에만 실제 `0004` SQL을 적용했습니다.
+- 읽기·쓰기 각각 남은 예산이 2회일 때 12개 동시 요청 중 2개만 성공하고 10개는 HTTP 429에 해당하는 오류로 거절됐습니다. 저장 카운터가 한도를 넘지 않았고 한국 날짜별·작업별 예산 분리도 확인했습니다.
+- 검사 전후 public 테이블 18개·방명록 4건·후기 1건·사진 1건이 동일했고 `qa_media_budget_%` 스키마는 0개였습니다. 기존 로컬 public 스키마와 Neon에는 `0004`를 적용하지 않았습니다. 앞서 통과한 모의 검사 58개와 이번 실제 DB 검사 3개는 서로 다른 실행 결과입니다. 기존 다른 DB 검사 3개를 이번에 재실행한 것으로 기록하지 않습니다.
+
+다음 작업은 `0004`의 스테이징 적용과 제한된 앱 역할의 SELECT/INSERT/UPDATE 권한 확인, 스테이징 전용 Better Auth·OAuth·Turnstile 비밀값과 콜백 준비 순서입니다. 그 후 별도 승인받은 테스트 Worker 배포와 원격 QA를 진행합니다. 공개 서비스 전환·기존 데이터 이전은 그 이후 별도 단계이며, 이번 작업에서는 커밋·푸시·배포·Notion 수정을 하지 않았습니다.
+
+### 2026-12-03 Neon 집계 테이블 적용과 인증 설정 분리
+
+SQL Editor의 프로젝트·브랜치·DB와 적용 전 상태를 다시 확인했습니다. `happy_riina_day_staging`의 public 테이블은 18개였고 새 집계 테이블은 없었으며 사용자·방명록·후기·사진은 각각 0건이었습니다. DB 이름·테이블 미존재·제한된 앱 역할을 확인하는 보호 조건과 명시적 트랜잭션으로 `0004`를 적용했고 7개 문장의 마지막 COMMIT 및 성공 표시를 확인했습니다.
+
+- 적용 후 public 테이블 19개, 집계·사용자·방명록·후기·사진 0행을 확인했습니다. 집계 테이블의 기본 키 1개와 CHECK 2개가 존재합니다.
+- 앱 역할의 SELECT/INSERT/UPDATE는 true, DELETE/TRUNCATE는 false였고 PUBLIC 테이블 권한은 0건이었습니다. 기존 테이블·사용자 자료 변경이나 실제 R2 호출은 하지 않았습니다.
+- 로컬 개발용 OAuth 3쌍과 Turnstile secret을 Git에서 제외된 `.dev.vars.staging`에 분리했습니다. Better Auth secret은 48바이트 난수로 새로 생성했으며 로컬 secret을 재사용하지 않았습니다. 값을 채팅·명령 출력·문서에 남기지 않았고 원격 Worker에 업로드하지 않았습니다.
+- 기존 공개 site key를 스테이징 전용 `.env.worker-staging.local`에 분리했습니다. 비밀값은 이 프런트 설정에 넣지 않았습니다. 이 파일 생성은 새 hostname 허용이나 실제 Turnstile 성공 확인을 의미하지 않습니다.
+
+기존 로컬 public 스키마에는 `0004`를 적용하지 않았습니다. 다음 단계는 개발용 OAuth 앱의 스테이징 콜백과 Turnstile hostname 등록, Worker secret의 원격 등록입니다. 별도 승인 전까지 테스트 Worker 배포와 공개 서비스 전환은 진행하지 않습니다.
+
+실제 공개 site key가 있는 분리 설정 파일로 `npm run worker:staging:build`(Worker 타입 검사·정적 빌드·Wrangler dry-run)가 통과했습니다. 출력 binding은 실제 Hyperdrive ID·비공개 R2 버킷·예정 스테이징 주소였고 업로드는 실행되지 않았습니다. 정적 산출물 26개에서 서버 비밀값 5종이 검출되지 않았으며 새 Better Auth secret이 기존 로컬 값과 다름을 값 출력 없이 확인했습니다. 지도 번들 크기와 기존 import 혼용 경고는 남아 있습니다.
+
+처음에는 Google·X와 Turnstile의 추가 주소 초안을 준비하고 저장 직전 확인을 기다렸습니다. Kakao는 개발자 세션이 만료되어 사용자가 직접 다시 로그인했습니다. 이후 사용자께서 `개발용 주소 추가 저장해줘`라고 승인한 뒤 아래 변경을 저장·확인했습니다.
+
+| 개발용 설정 | 저장·재조회 결과 |
+|---|---|
+| Google `H1-KEY Activity Archive Local` | 스테이징 JavaScript 원본과 Google callback 추가. 저장 완료 메시지를 확인하고 다시 열어 localhost 원본·callback도 유지됨을 확인 |
+| X `happyriinadaylocal` (33606374) | Twitter callback 추가. 저장 후 설정을 다시 열어 localhost·스테이징 callback 2개 확인. 앱 유형·요청 권한·이메일 요청 설정은 변경하지 않음 |
+| Kakao `Happy Riina Day Local Dev` (1636907) | 카카오 로그인 redirect URI 추가. 저장 후 REST API 키 설정을 다시 열어 localhost·스테이징 callback 2개 확인. 시크릿·활성화 상태·비즈니스 인증 URI는 변경하지 않음 |
+| Turnstile 기존 위젯 | `happy-riina-day-staging.mangang0713.workers.dev` 추가. 업데이트 완료 메시지와 호스트 수 4→5를 확인. 기존 호스트·관리형 모드·사전 승인 없음 설정 유지 |
+
+Worker secret 원격 등록·Worker 배포·실제 로그인·Turnstile 성공 검증은 하지 않았습니다. 이 변경은 개발용 추가 주소 등록이며 공개 사이트·Supabase 운영 OAuth 앱 전환은 아닙니다.
+
+### 2026-12-04 배포 도구 연결과 실행 보류
+
+- Wrangler의 첫 localhost 복귀 방식은 승인 결과를 기다리는 시간이 만료돼 실패했습니다. 사용자가 승인한 동일 범위의 공식 장치 인증으로 다시 연결했고 CLI의 로그인 성공과 계정 ID 일치를 확인했습니다.
+- 권한은 `user:read`, `account:read`, `workers_scripts:write`, `offline_access`만 요청했습니다. 기본 권한 목록이 없다는 CLI 경고 때문에 다른 서비스 권한을 추가하지 않았습니다.
+- Wrangler가 안내한 `@napi-rs/keyring@1.3.0`을 전역 보조 모듈로 설치했습니다. 인증 정보는 암호화 파일로 저장되고 암호화 키는 Windows Credential Manager가 보관하는 상태임을 CLI에서 확인했습니다. 프로젝트 의존성·인증 토큰 값은 문서에 추가하지 않았습니다.
+- Worker 모의 검사 58개 통과·DB 검사 6개 건너뜀, `npm run lint`, 기본 `npm run build`, 타입 검사를 포함한 `npm run worker:staging:build`, `git diff --check`가 통과했습니다. 실제 DB 동시성 검사 3개는 12/3 기록이며 이번에 재실행한 것으로 표시하지 않습니다. 스테이징 공개 산출물 26개에서 서버 비밀값이 검출되지 않은 것도 다시 확인했습니다.
+- 읽기 전용 `secret list` 결과 `happy-riina-day-staging` Worker는 아직 없었습니다. 이어진 비밀값 일괄 등록 명령은 실행 전에 자동 승인 검토가 거절했습니다. 이유는 **비밀값 8개의 외부 Cloudflare 전송과 미존재 Worker 자동 생성까지 포함하면 명시적으로 승인한 범위를 넘는다**는 것이었습니다. 명령은 시작되지 않았으므로 Worker 생성·비밀값 업로드·실제 배포는 이루어지지 않았습니다.
+
+재개 시 확인할 구체적 범위는 Cloudflare 계정 `cf88b58b4086927dba95b572549515be`에 `happy-riina-day-staging`을 새로 생성하고, 아래 8개 값을 해당 Worker의 암호화된 secret으로 등록한 뒤 검증한 스테이징 정적 파일·API만 `https://happy-riina-day-staging.mangang0713.workers.dev`에 테스트 배포하는 것입니다.
+
+- `BETTER_AUTH_SECRET`: 새로 생성한 스테이징 로그인 보호 키
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: 기존 개발용 Google 앱
+- `TWITTER_CLIENT_ID`, `TWITTER_CLIENT_SECRET`: 개발용 X 앱 33606374
+- `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`: 개발용 Kakao 앱 1636907
+- `TURNSTILE_SECRET_KEY`: 스테이징 hostname을 허용한 위젯의 서버 검증 키
+
+값은 Git 제외 파일 `workers/community-api/.dev.vars.staging`에서 읽으며 명령 인수·공개 빌드·문서에 노출하지 않습니다. Worker 생성·비밀값 전송·테스트 배포 범위의 명시적 승인을 받은 뒤 같은 명령을 다시 실행합니다. GitHub Pages·Supabase는 계속 운영 원본이며 실제 사용자 데이터 이전과 커밋·푸시는 이번 단계에 포함하지 않습니다.
+
+### 2026-12-04 승인 후 스테이징 배포와 기본 원격 검사
+
+새 Worker 생성·비밀값 8개 등록·테스트 배포 범위를 구체적으로 제시한 뒤 사용자가 진행을 승인했습니다. 초기 승인 검토의 거절과 구분하며, 아래 결과는 후속 승인 후 실제 실행한 내용입니다.
+
+| 항목 | 확인 결과 |
+|---|---|
+| Worker·주소 | `happy-riina-day-staging`, `https://happy-riina-day-staging.mangang0713.workers.dev` |
+| 배포 버전 | `a8a14c33-ea61-43ec-a5b6-c069d99b044d` |
+| 정적 파일·시작 시간 | 26개 파일 업로드, Worker gzip 392.68KiB, CLI의 시작 시간 49ms. 요청별 CPU 사용량 측정과는 다름 |
+| 연결 | Hyperdrive `39043d8344464c938bc90b7109711217`, private R2 `happy-riina-day-staging-media`, 스테이징 origin 2개 변수 |
+| 비밀값 | 지정한 8개 이름과 `secret_text` 유형을 조회. 실제 값은 출력하지 않음 |
+| 예약 실행 | 스테이징 Cron은 빈 목록 유지 |
+
+첫 등록 명령에서 `--name happy-riina-day-staging`과 `--env staging`을 함께 지정해 Wrangler가 환경 접미사를 한 번 더 붙였습니다. 이 때문에 `happy-riina-day-staging-staging`이라는 불필요한 임시 Worker가 생성됐습니다. 명령의 이름 옵션을 중복 지정한 구현 실수이며, 이후 `--name`을 제거해 설정 파일의 정확한 이름을 사용했습니다.
+
+잘못 만든 항목은 CLI 정리 명령을 실행했습니다. 정리 명령은 KV 목록 권한 오류로 종료됐지만, 이후 Cloudflare의 필터 없는 Workers 목록에 정상 Worker 1개만 존재하고 중복 이름의 `secret list`가 `Worker not found`를 반환함을 확인했습니다. 불필요한 항목이 남지 않았으며 이를 위해 KV 등 추가 권한을 승인받지는 않았습니다. 이 항목에 DB·R2 binding이나 사용자 콘텐츠를 연결한 적은 없습니다.
+
+기본 원격 검사는 로그인 쿠키 없이 다음 13개 요청을 보냈습니다.
+
+| 요청 | 실제 결과 |
+|---|---|
+| `/`, `/archive`, `/guestbook`, `/account` | 각각 HTML 200, SPA root 존재 |
+| `/health` | 200, `status: ok` |
+| `/api/v1/providers` | 200, Google·X·Kakao 활성 목록 |
+| `/api/v1/settings` | 200, 공개 기능 스위치 3개만 반환 |
+| `/api/v1/guestbook`, 5/2 일정 후기 조회 | 각각 200, 빈 배열 |
+| `/api/v1/me`, `/api/v1/admin/settings` | 각각 401 `UNAUTHORIZED` |
+| 미존재 API | 404 `NOT_FOUND` |
+| 비로그인 방명록 POST `{}` | 401 `UNAUTHORIZED`, 글 생성 없음 |
+
+인앱 브라우저의 실제 계정 화면에 로그인 버튼 3개가 표시됐고 브라우저 오류 로그는 0개였습니다. Google 로그인을 시작해 계정 선택 화면까지 확인했으며, 사용자 직접 선택·승인과 스테이징 복귀는 아직 확인 전입니다. 이 기본 검사는 실제 로그인·사진 업로드·R2 사용량 집계·Turnstile 성공·관리자 권한 검증을 대신하지 않습니다.
+
+Wrangler는 요청한 최소 권한에 R2 존재 확인 권한이 없어 자동 자원 생성을 건너뛴다는 경고를 냈습니다. 기존에 생성한 버킷 이름으로 배포는 성공했으나 실제 사진 API를 통한 R2 동작은 다음 QA에서 확인합니다. 경고를 없애기 위해 토큰 권한을 넓히지 않았습니다. GitHub Pages·운영 Supabase 데이터·실제 사용자 계정과 콘텐츠는 이전하지 않았고 커밋·푸시·Notion 수정도 하지 않았습니다.
+
+### 2026-12-07 Google 계정·사진·사용량 원격 QA
+
+사용자가 직접 승인한 Google 로그인 세션으로 별도 스테이징을 검사했습니다. 12/4 저장된 QA 방명록과 합성 사진을 확인하고, 12/7 QA 후기와 같은 합성 사진을 한 장 추가했습니다. 다른 이용자 콘텐츠나 운영 Supabase를 변경하지 않았습니다.
+
+| 검사 | 실제 결과 |
+|---|---|
+| 로그인·프로필 | Google 로그인 후 계정 정보 표시. 표시 이름을 QA 이름으로 바꾸면 기존 방명록에도 반영되며, 확인 후 원래 이름으로 복구함 |
+| 방명록 | QA 글 1건의 본문 수정 후 사진 유지, 새로고침 후 수정 내용 유지 |
+| 후기 | `schedule-2026-05-02-01`에 QA 후기 1건·별점 4 저장 후 본문·별점 5로 수정. 새로고침 후 내용과 사진 유지 |
+| 좋아요 | 0→1→0 전환, 마지막 공개 조회와 DB 집계 모두 0 |
+| 내 게시글 | 방명록 1건·후기 1건, 합계 2건 표시 |
+| Turnstile | 실제 보호된 작성·수정·사진 저장 성공. 숨겨진 위젯 표시 여부만으로 성공을 판단하거나 검증을 우회하지 않음 |
+| 파일 전달 | QA 사진 2개 모두 익명 조회 200, `image/webp`, 각 4,058바이트. SHA-256이 로컬 합성 원본과 일치하고 `nosniff` 헤더 존재 |
+| 권한 | 비로그인·가짜 세션의 QA 방명록 수정 요청 모두 401 `UNAUTHORIZED`, 본문 불변. 로그인한 일반 계정의 관리자 설정 조회는 `ADMIN_REQUIRED`로 거절 |
+
+Neon SQL Editor에서 읽기 전용 집계로 확인한 결과입니다. 사용자 ID·이메일·OAuth 토큰·비밀값은 조회 결과나 문서에 남기지 않았습니다.
+
+| 저장량·집계 항목 | 조회 값 |
+|---|---|
+| QA 방명록·후기·사진 | 각각 1·1·2건 |
+| QA 파일 합계 / 계정 사용량 / 전체 사용량 | 모두 8,116바이트, 계정 사진 수 2장 |
+| 계정 예약 장수·바이트 / 전체 예약 바이트 / QA 업로드 예약 | 모두 0 |
+| 일일 R2 호출 집계 12/4 | 읽기 1, 쓰기 1 |
+| 일일 R2 호출 집계 12/7 | 읽기 6, 쓰기 1. 이 값은 조회 시점의 누계이며 이후 사진 조회에 따라 증가 가능 |
+
+사진 성공 응답에서 `Cache-Control: private, max-age=60`을 확인했습니다. 이는 숨김·삭제 후 새로 요청해도 브라우저가 최대 60초 동안 기존 파일을 재사용할 수 있는 위험이며, 실제 숨김·삭제 후의 캐시 재사용을 재현한 것은 아닙니다. 로컬 코드의 성공 응답과 신규 R2 객체 메타데이터를 `private, no-store`로 맞추고 두 헤더 계약을 기존 라우트 검사에 추가했습니다. 이미 표시된 사진을 강제로 회수하는 기능은 아닙니다. 이 보완은 재배포 전이며 현재 배포 버전은 12/4와 같습니다.
+
+로컬 검사는 `npm run worker:test` 58개 통과·DB 연동 검사 6개 건너뜀, `npm run worker:typecheck`, `npm run build`, `npm run lint`, 변경 TypeScript 파일의 Prettier 검사와 `git diff --check`를 통과했습니다. 실제 DB 동시 한도 검사 3개의 통과 기록은 12/3 기록을 따르며, 이번 헤더 보완 때문에 다시 실행한 것으로 표시하지 않습니다. 기존 지도 번들의 크기와 정적·동적 import 혼용 경고는 남아 있습니다.
+
+**남은 확인:** 사진만 삭제한 뒤 본문 보존·R2 접근 차단·용량 반환, QA 글 삭제와 정리 후 집계, X·Kakao 스테이징 OAuth, 신고자 숨김·관리자·이의제기 승인/기각, 원격 무효 Turnstile 차단과 한도 경계, Cron 실행입니다. QA 방명록·후기 2건과 합성 사진 2장은 아직 보존 중이며, 브라우저 영구 삭제는 정확한 대상을 확인받은 뒤 진행합니다. 커밋·푸시·보완 코드 재배포·Notion 수정은 하지 않았습니다.
+
+### 2026-12-07 승인 후 캐시 보완 배포·QA 자료 정리
+
+사용자가 스테이징 재배포와 지정한 QA 방명록 1건·5/2 후기 1건·합성 사진 2장의 영구 삭제를 승인했습니다. 기존 배포와 같은 테스트 Worker·Neon·R2만 사용했으며 GitHub Pages·Supabase 운영 데이터는 변경하지 않았습니다.
+
+1. 성공 사진 응답의 `private, no-store` 보완을 버전 `9e6f1a2e-1098-4e35-b7c1-66d1706ea7fd`로 배포했습니다. 삭제 전 QA 사진 2개를 세션 없이 조회해 200, `image/webp`, 각 4,058바이트, 원본 SHA-256 일치와 새 헤더를 확인했습니다.
+2. 방명록의 사진만 먼저 삭제했습니다. 본문과 후기 사진은 유지되고, Neon 집계의 사진 수 2→1장과 파일·계정·전체 사용량 8,116→4,058바이트, 예약량 0을 확인했습니다.
+3. 승인받은 방명록과 후기를 삭제했습니다. 후기 첨부 사진은 글과 함께 정리됐으며 공개 방명록·후기, 내 게시글 모두 0건입니다. QA 사진 행·전체 미디어 행, 계정 사진 수·사용 바이트, 전체 저장량, 계정·전체 예약량과 업로드 예약은 모두 0입니다.
+4. 삭제 사진 URL은 404로 차단됐지만 초기 404 응답에는 캐시 헤더가 없었습니다. 같은 사진 조회 경로에서 오류 응답도 `no-store`로 처리하고 404·일시 R2 오류의 회귀 검사를 추가했습니다. 검사 후 같은 승인 범위에서 스테이징을 최종 버전 `be2313af-05eb-4e1b-a974-9b88f398a09a`로 재배포했습니다. CLI 시작 시간은 80ms이며 요청별 CPU 측정값은 아닙니다.
+5. 최종 원격 검사는 `/health` 200, 삭제된 QA 사진 두 URL 각각 404 `NOT_FOUND`와 `Cache-Control: no-store`, 방명록·후기 조회 각각 200·0건을 확인했습니다. 삭제된 사진 조회는 R2 호출 예산을 추가로 사용하지 않습니다. 정리 직후 일일 집계는 12/4 읽기 1·쓰기 1, 12/7 읽기 10·쓰기 1을 유지했습니다. 좋아요도 0입니다.
+
+최종 코드 검사는 Worker 테스트 59개 통과·DB 연동 검사 6개 건너뜀, Worker 타입 검사, 프런트엔드 build·lint, 스테이징 빌드·Wrangler dry-run, 변경 TypeScript 파일 Prettier 검사와 `git diff --check`를 통과했습니다. 실제 DB 동시 경계 검사를 이번에 다시 실행한 것으로 기록하지 않습니다. 기존 지도 번들 크기·import 혼용 경고는 남아 있습니다.
+
+**확인 한계:** Cloudflare 대시보드 세션이 만료되어 R2 객체 목록의 빈 상태를 직접 재조회하지 못했습니다. API 삭제 성공·사진 URL 차단·DB 사용량 반환을 확인한 결과와 원본 버킷 객체 목록 검증은 구분합니다. 원격 무효 Turnstile 차단·상한 경계, X·Kakao 스테이징 OAuth, 신고·관리·이의제기·계정 탈퇴, Cron과 운영 데이터 이관은 남아 있습니다. 로컬 합성 원본 파일은 보존했고 커밋·푸시·Notion 수정은 하지 않았습니다.
+
+### 2026-12-07 X·Kakao OAuth와 관리자 등록 준비
+
+- Google 로그아웃 후 내 게시글의 로그인 요구 화면을 확인했습니다. X는 공식 승인 화면의 `@hessxl_`과 기존 개발 앱, 기존 `users.read`·`tweet.read` 범위를 확인한 뒤 스테이징 callback을 통과했습니다. `returnTo=/account/posts`를 보존해 내 게시글로 복귀했고, 계정 페이지에 공개 이름이 반영됐습니다. 공급자 권한을 추가하거나 이메일·게시물 API를 호출하는 코드를 넣지 않았습니다.
+- X 로그아웃 후 사용자가 Kakao 계정 로그인을 직접 진행했습니다. Kakao callback 이후 기본 이름만 있는 계정은 `/account/setup?next=%2Fguestbook`으로 이동했습니다. `[QA] 카카오 검증`을 저장하자 방명록으로 복귀했고 DB에서도 같은 공개 이름이 저장됐음을 확인했습니다. 이 테스트용 이름은 스테이징 계정에 남겨 두었습니다.
+- 읽기 전용 DB 집계는 Google 계정 2개·X 1개·Kakao 1개, 서로 다른 사용자와 프로필 각각 4개, 여러 공급자가 자동 연결된 사용자 0개였습니다. X·Kakao 각각의 내부 `.invalid` 식별값이 해당 공급자의 불변 계정 ID와 맞고 이메일 검증 상태가 false임을 값 노출 없이 개수로 확인했습니다. 실제 이메일·사용자 ID·OAuth 토큰은 출력하거나 문서에 남기지 않았습니다.
+- 관리자 명단은 0명이며 앱 DB 역할에는 `admin_members` INSERT 권한이 없습니다. 별도 운영자 절차로만 등록하고, 이메일·닉네임으로 관리자 권한을 부여하지 않습니다. 방금 확인한 X 로그인 계정의 불변 식별값 지문에 한정한 임시 SQL을 Git 제외 `.wrangler/`에 준비했습니다. 스테이징 DB 이름·대상 1건·기존 관리자 0명·다른 공급자 미연결 조건이 모두 맞아야 1행만 추가됩니다.
+- `EXPLAIN (FORMAT JSON, COSTS OFF)`로 실행 계획만 생성했습니다. `ANALYZE`나 실제 INSERT는 실행하지 않았으며 이후 조회에서도 등록 대상 1건·현재 관리자 0명·앱 INSERT 권한 false를 재확인했습니다. 최초 텍스트 형식 계획은 Neon 시각화기가 읽지 못했지만 JSON 형식으로 정상 표시됐습니다. 이는 관리자 등록 완료 기록이 아닙니다.
+- 기존 로컬 관리자와의 추가 지문 대조는 Docker 연결이 없고 로컬 PostgreSQL이 연결을 거부해 미실행입니다. 스테이징의 실제 X 로그인 확인과 로컬 관리자 데이터 대조를 같은 검증으로 표시하지 않습니다. 관리자 권한 부여는 실행 직전 사용자 승인을 받은 뒤 진행합니다. 이번 단계에서는 런타임 코드·DB 스키마·배포·커밋·푸시·Notion을 변경하지 않았습니다.
+
+### 2026-12-07~08 승인 후 관리자 등록·신고·숨김 QA
+
+앞 항목의 관리자 등록 대기 상태 이후, 사용자가 지정한 스테이징 X 계정 1명에 대한 등록을 승인했습니다. 스테이징 DB 이름·OAuth 불변 식별값·후보 1건·기존 관리자 0명·다른 공급자 미연결 조건을 확인하는 준비된 SQL을 실행해 1행을 추가했습니다. 후속 집계에서 관리자 1명, 지정한 X 관리자 1명, Google·Kakao 관리자 0명과 앱 역할의 관리자 INSERT 권한 없음(false)을 확인했습니다. 실제 X 로그인으로 관리 페이지와 QA 신고 목록에 접근했습니다. 이메일이나 공개 닉네임으로 권한을 부여하지 않았으며 운영 Supabase 관리자는 변경하지 않았습니다.
+
+삭제한 이전 QA 자료와 구분해 Kakao 작성자로 아래 자료를 새로 만들었습니다. Google 일반 계정으로 신고하고 X 관리자 계정으로 처리했습니다. 첨부 파일은 기존 로컬 합성 WebP 원본을 사용했습니다.
+
+| QA 자료 | 숨김 QA 당시 상태 | 당시 남은 확인 |
+|---|---|---|
+| 방명록 `[QA] 이의제기 승인 시 자동 복원과 사진 접근을 확인하는 테스트 글입니다.` + 합성 사진 1장 | 사유와 함께 숨김, 숨김 시각 12/8 08:56 | 작성자 이의제기 → 승인 → 자동 재공개·사진 접근 복원 |
+| 방명록 `[QA] 이의제기 기각 시 삭제와 사유 안내를 확인하는 테스트 글입니다.` + 합성 사진 1장 | 사유와 함께 숨김, 숨김 시각 12/8 08:56 | 작성자 이의제기 → 영구 삭제 대상 확인·승인 → 기각과 작성자 사유 표시 |
+| 5/2 후기 `[QA] 후기 신고와 관리자 직접 숨김·복원 기능을 확인하는 테스트입니다.` (별점 5, 사진 없음) | 신고 기각 후 공개 유지, 직접 숨김·복원 후 다시 공개 | 작성자 화면 확인 및 최종 QA 정리 |
+
+확인한 실제 동작은 다음과 같습니다.
+
+- 첫 방명록 작성 시 `BOT_CHECK_FAILED`가 표시됐고 본문·사진 선택은 유지됐습니다. 직후 읽기 전용 DB 집계에서 글·후기·사진·예약·사용량은 모두 0, R2 쓰기 시도 누계는 기존 2회로 불변이었습니다. 정상 UI의 새 일회용 토큰으로 재시도한 작성과 이후 작성·사진 저장은 성공했습니다. 위젯이나 서버 검증을 끄지 않았습니다. 이때 별도 네트워크 캡처로 HTTP 상태를 확인하지는 않았으며, 의도적으로 만든 무효 토큰 원격 검사와는 구분합니다.
+- 방명록 두 건 모두 신고 완료 대화상자가 나타났습니다. 신고 사유 입력·사유 생략을 각각 확인했고, 신고자 목록에서 두 글이 숨겨졌습니다. 신고자 계정의 첨부 사진 직접 접근도 `NOT_FOUND`로 차단됐습니다. 후기 신고 후에도 신고자 목록은 0건이 됐으나 후기 완료 알림의 형태는 별도로 캡처하지 않았습니다.
+- X 관리자에게 미처리 신고 3건이 보였습니다. 방명록 두 건은 작성자에게 표시할 QA 사유를 남겨 숨겼고, 후기 신고는 기각했습니다. 미처리 신고가 0건이 됐으며 후기 본문은 공개 상태로 유지됐습니다. 관리자의 후기에는 신고 버튼 대신 숨김 처리가 표시됐습니다.
+- 관리자 숨김 목록에서 방명록 두 건의 사유·본문·보존 기한과 첨부 사진을 확인했습니다. 사진 두 장 모두 브라우저의 이미지 로딩 완료와 실제 이미지 크기가 확인됐습니다. 숨김 목록의 삭제 예정 시각은 12/15 08:56입니다.
+- 후기 직접 숨김 완료 대화상자 이후 공개 후기 수가 1→0, 관리자 숨김 목록이 2→3이 됐습니다. 해당 후기의 다시 공개 확인 후 숨김 목록에서 제거됐고 일정 화면에 본문·별점과 후기 1건이 다시 나타났습니다.
+- 12/8 복원 직후 세션 없는 원격 요청으로 방명록 200·0건, 5/2 후기 200·QA 후기 1건을 확인했습니다. 숨긴 방명록의 사진 두 URL은 각각 404 `NOT_FOUND`, `Cache-Control: no-store`였습니다. 관리자 조회 성공과 익명 접근 거절을 구분해 확인한 결과입니다.
+
+**당시 중단 지점:** Kakao 작성자 계정으로 다시 전환하는 과정에서 기존 개발 앱의 닉네임·프로필 사진 제공 동의 화면이 표시됐습니다. 작성자 이의제기는 아직 접수하지 않았으며 승인·기각도 실행하지 않았습니다. 새 QA 자료의 최종 DB 건수·저장량 대조와 정리는 남아 있습니다. 영구 삭제가 발생하는 이의제기 기각과 자료 정리는 정확한 대상의 실행 직전 승인을 받고 진행합니다.
+
+**운영 전 해결할 차이:** 관리자 화면은 7일 후 자동 삭제를 안내하지만 스테이징 Cron은 빈 목록입니다. 화면에 기한이 표시되는 것과 예약 정리가 실제 실행되는 것은 다르며, 현재 자동 삭제가 검증됐다고 판단하지 않습니다. 예약 활성화와 QA 전용 만료 자료 검증을 별도 단계에서 진행해야 합니다. 다른 이용자 자료를 포함하는 purge는 실행하지 않았습니다.
+
+이번 단계는 기존 스테이징 API를 통한 QA와 기록 갱신이며 런타임 코드·DB 스키마·배포·커밋·푸시·Notion 변경은 없습니다. 운영 Supabase·GitHub Pages와 실제 이용자 자료는 그대로 유지합니다.
+
+### 2026-12-08 작성자 이의제기 접수·승인 후 자동 복원
+
+사용자가 Kakao의 기존 닉네임·프로필 사진 제공 동의를 완료한 뒤 같은 스테이징 작성자 계정으로 이어서 검사했습니다.
+
+- 공개 방명록에는 숨긴 글이 나타나지 않았고, 내 게시글에는 전체 3건·숨김 2건·검토 중 0건이 표시됐습니다. 숨긴 방명록 두 건의 사유·기한과 사진은 작성자에게 정상 표시됐으며 첨부 사진 두 장의 실제 로딩 완료를 확인했습니다.
+- 승인용·기각용 QA 방명록에 각각 검증 목적의 이의제기를 제출했습니다. 두 번 모두 접수 완료 대화상자가 나타났고 진행 상태를 내 게시글에서 확인하도록 안내했습니다. 확인 후 검토 중 탭에는 두 방명록만 표시됐습니다. 공개 후기 1건이 검토 중 목록에 섞이지 않았습니다.
+- X 관리자 계정으로 전환하자 숨김 목록에서 두 이의제기 본문과 접수 시각, 승인·기각 버튼이 표시됐습니다. 승인용 글에 작성자 안내를 남겨 `승인하고 복원`을 실행했습니다. 완료 대화상자는 게시물을 다시 공개했다고 안내했고, 별도의 다시 공개 버튼을 누르지 않아도 숨김 목록에서 해당 글이 제거됐습니다.
+- 방명록 화면에 승인한 QA 글과 첨부 사진 1장이 다시 나타났습니다. 별도 세션 없는 원격 조회도 200·QA 글 1건·사진 1장이었습니다. 복원된 사진은 200, `image/webp`, 4,058바이트, `Cache-Control: private, no-store`이며 SHA-256이 보존한 로컬 합성 원본과 일치했습니다. 아직 처리하지 않은 기각용 글의 사진은 404 `NOT_FOUND`·`no-store`를 유지했습니다.
+
+**당시 대기:** 기각용 QA 글의 관리자 처리 대화상자에 검증 목적의 기각 사유만 입력했습니다. 제출 버튼은 누르지 않았습니다. 이 단계는 해당 방명록 본문과 합성 사진 1장을 즉시 영구 삭제하므로 정확한 대상과 영향을 제시하고 실행 직전 사용자 확인을 받습니다. 승인·기각 결과의 작성자 화면 확인, 최종 DB 집계와 자료 정리는 이후에 진행합니다. 원래 로컬 합성 이미지 파일은 삭제하지 않습니다.
+
+이번에는 기존 API 동작과 익명 HTTP 응답을 확인하고 문서만 갱신했습니다. 런타임 코드·DB 스키마·배포·커밋·푸시·Notion 변경은 없습니다.
+
+### 2026-12-08 승인 후 이의제기 기각·삭제·작성자 결과 검증
+
+사용자가 직전 확인 요청의 QA 방명록과 첨부 합성 사진 1장에 대해 영구 삭제를 승인했습니다. 준비된 기각 사유를 그대로 제출했으며 다른 자료는 삭제하지 않았습니다.
+
+- 기각 완료 대화상자는 글·사진 삭제와 작성자의 7일간 사유 조회를 안내했습니다. 관리자의 숨김 목록은 0건이 됐습니다.
+- 기존 Kakao 작성자로 다시 로그인해 내 게시글의 결과 탭을 확인했습니다. 전체 게시글 2건·숨김 0건·검토 중 0건·이의제기 결과 2건이 표시됐습니다. 승인 건에는 복원된 본문·사진과 운영자 안내가 보였고, 기각 건에는 삭제 상태·운영자 기각 사유·안내 만료 시각(2026-12-15 14:02)만 보였습니다. 기각한 원문·사진·이의제기 본문은 해당 결과에 노출되지 않았습니다.
+- 삭제 사진 URL은 작성자 세션에서도 `NOT_FOUND`였으며 별도 익명 요청은 404 `NOT_FOUND`와 `Cache-Control: no-store`였습니다. 익명 공개 목록은 방명록 1건·사진 1장, 5/2 후기 1건·사진 0장으로 유지됐습니다.
+
+Neon SQL Editor에서 스테이징 DB 이름 조건을 포함한 SELECT 집계를 실행했습니다. 사용자 ID·이메일·세션·비밀값은 조회 결과에 포함하지 않았습니다.
+
+| 항목 | 확인한 값 |
+|---|---|
+| 기각한 QA 방명록·미디어·연결 신고·이의제기 원문 | 각각 0행 |
+| 승인한 QA 이의제기 | approved 1행 |
+| 기각 결과 안내 | 1행, 결정 시각부터 만료 시각까지 정확히 7일 |
+| 남은 방명록·후기·미디어 | 각각 1·1·1행 |
+| 미디어 파일 합계·계정 사용량·전체 저장량 | 모두 4,058바이트. 기각 전 8,116바이트에서 한 장 분량 반환 |
+| 계정 사진 수 | 1장 |
+| 계정 예약 장수·바이트·전체 예약 바이트·업로드 예약 | 모두 0 |
+| 숨김 글·숨김 후기·미처리 신고·대기 이의제기 | 모두 0 |
+| 관리자 | 기존 승인한 1명 유지 |
+
+**보존·검증 범위:** 승인해 복원한 QA 방명록·합성 사진 1장과 QA 후기는 아직 보존 중입니다. 기각 결과 안내도 정상 보존 중이며 최종 정리를 실행하지 않았습니다. 로컬 `qa-synthetic-20261030.webp` 원본은 유지했습니다. API 삭제 성공·접근 차단·DB 삭제와 사용량 반환을 확인했으며, R2 대시보드의 원본 객체 목록 직접 대조는 이번에 수행하지 않았습니다.
+
+**남은 항목:** 스테이징 Cron이 꺼져 있어 안내 만료 및 숨김 콘텐츠의 예약 정리 실행은 미검증입니다. 이번에 7일을 기다리거나 기한을 조작해 purge하지 않았습니다. 계정 탈퇴·원격 한도 경계·중단 스위치 및 운영 자료 이관도 별도 단계입니다. 이번에는 기존 API의 QA와 문서만 갱신했으며 코드·DB 스키마·배포·커밋·푸시·Notion 변경은 없습니다.
+
+### 2026-12-08 커밋 전 검사와 다음 작업
+
+사용자가 기능별 커밋·푸시와 README·Notion 기록을 요청했습니다. 대상은 `codex/backend-workers-migration`이며 `main` 병합·GitHub Pages 배포·Worker 재배포는 포함하지 않습니다. 아래 검사는 이전 날짜의 검사와 별도로 다시 실행한 결과입니다.
+
+| 검사 | 결과 |
+|---|---|
+| `npm run build`, `npm run lint` | 통과. 기존 지도 청크 크기·혼합 import 경고 유지 |
+| `npm run worker:typecheck` | 통과 |
+| `npm run worker:test` | 59개 통과, DB 환경변수가 없어 6개 건너뜀. 과거의 실제 PostgreSQL 통합 검사와 구분 |
+| `npm run format:check` | 통과 |
+| `npm run worker:staging:build` | 타입 검사·별도 정적 빌드·Wrangler dry-run 통과. 원격 배포하지 않음 |
+| 실제 아카이브 모듈·집계 대조 | 일정 128건·장소 88곳, 세트리스트 known 99·none 12·unknown 17, 공식 사진 302종·원문 162개·연결 일정 102건 |
+| 12/5 경남콘텐츠페어 | 공식 단체 1장·개인 1장·X 영상 6건. 미확인 세트리스트는 그대로 유지 |
+
+다음 개발은 아래 순서로 검토하며 이번 기록 작업에서 실행하지 않습니다.
+
+1. **남은 QA 자료 정리:** 승인해 복원한 방명록 1건·합성 사진 1장과 5/2 후기 1건이 남아 있습니다. 정확한 삭제 대상을 실행 직전 확인받고, 결과 안내·저장량·예약량·원본 R2 객체를 대조합니다. 로컬 합성 원본은 계속 보존합니다.
+2. **예약 정리와 화면 안내 일치:** 스테이징 Cron 활성화 여부를 결정하고 QA 전용 만료 자료로 숨김 후 7일 정리·대기 이의제기 보존·결과 안내 만료를 검증합니다. QA 외 자료가 있으면 purge하지 않습니다. 활성화 전까지 자동 정리가 검증됐다고 표시하지 않습니다.
+3. **남은 사용자 흐름 QA:** 계정 탈퇴 시 익명화·사진 삭제·사용량 반환, 여러 장 업로드의 부분 실패·재시도, 모바일 OAuth·사진·접근성을 확인합니다. 계정 탈퇴는 전용 스테이징 계정과 별도 삭제 승인이 필요합니다.
+4. **비용·운영 보호 점검:** 원격 상한 경계와 기능 중단 스위치의 차단·복구, Workers 요청별 CPU·오류·DB/R2 사용량을 제한된 테스트로 확인합니다. 저장소를 채우거나 무료 한도까지 요청을 소모하는 방식으로 시험하지 않습니다.
+5. **운영 자료 이전 리허설:** 운영 읽기·암호화 백업 범위를 먼저 승인받고 OAuth 불변 계정 ID 연결, 행 수·참조·파일 해시·숨김/이의제기 상태, 반복 이관과 복구를 대조합니다. 실제 사용자 자료를 지금 스테이징에 복사하지 않습니다.
+6. **최종 전환 판단:** 위 검증 뒤 개인정보 안내·OAuth callback·자동 배포·기존 링크 전달을 준비하고 별도 전환 승인을 받습니다. 단일 쓰기 원본 전환과 30일 안정화를 확인하기 전에는 Supabase 자료·함수·비밀값을 삭제하지 않습니다.
+
+일정·미디어의 추가 작업은 백엔드 이전과 별도로 관리합니다. 미확인 세트리스트·공식 사진 후보, Instagram 릴스와 같은 YouTube 영상 연결, 실제 사진을 사용한 생일 인트로와 맞춤 지도 스타일은 자료와 우선순위를 확인한 뒤 진행합니다.

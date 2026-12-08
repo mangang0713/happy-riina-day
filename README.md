@@ -154,7 +154,7 @@ public/media/official/             # 공식 계정 사진 파일(행사 날짜/�
 
 공식 X 사진은 `src/data/officialXPhotos.ts`에서 확인한 일정 ID, 사진 분류, 이미지 주소, 원본 게시물과 연결 근거를 관리합니다. `officialScheduleMedia.ts`가 이 목록을 일정별 `officialGroupPhotos`·`officialIndividualPhotos`로 묶어 기존 갤러리에 연결합니다. 본문에 행사 날짜가 있으면 게시일보다 우선하고, 같은 날 복수 일정은 행사명·촬영 배경을 대조하거나 사용자 확인을 거칩니다. 당일 행사를 함께 명시한 공통 자료는 해당 일정에 연결합니다. 단일 일정 날짜의 `#리이나` 사진은 날짜 기준으로 연결하고 그 근거를 남깁니다. 이미지 주소가 중복되면 해당 일정에서는 한 번만 표시합니다.
 
-2026년 11월 30일까지 확인한 공식 X 사진 300종을 101개 일정에 연결했습니다. ‘짱이키’·`#리이나` 외에도 행사 날짜와 이름이 명시된 공식 활동 사진을 대조합니다. 지도 팝업·전체 기록·행사 상세·영상통화 일정에서 기존 사진 갤러리를 재사용합니다. 전체 일정별 결과는 [공식 사진 대조 기록](docs/official-media-checklist.md), 최신 일정·개인 미디어의 출처와 사용자 확인 사항은 [12월 1일 데이터 갱신 기록](docs/archive-data-update-2026-12-01.md)에 있습니다. 수집 결과에 없다는 이유만으로 공식 사진이 존재하지 않는다고 단정하지 않습니다. 외부 이미지의 장기 제공은 보장되지 않으므로 주소가 바뀌거나 삭제되면 원본 게시물에서 다시 확인해야 합니다.
+2026년 12월 5일까지 확인한 공식 X 사진 302종을 102개 일정에 연결했습니다. ‘짱이키’·`#리이나` 외에도 행사 날짜와 이름이 명시된 공식 활동 사진을 대조합니다. 지도 팝업·전체 기록·행사 상세·영상통화 일정에서 기존 사진 갤러리를 재사용합니다. 전체 일정별 결과는 [공식 사진 대조 기록](docs/official-media-checklist.md), 최신 미디어 연결과 확인 범위는 [12월 8일 갱신 기록](docs/archive-data-update-2026-12-08.md)에 있습니다. 기존 일정 추가와 사용자 확인 사항은 [12월 1일 기록](docs/archive-data-update-2026-12-01.md)에 보존합니다. 수집 결과에 없다는 이유만으로 공식 사진이 존재하지 않는다고 단정하지 않습니다. 외부 이미지의 장기 제공은 보장되지 않으므로 주소가 바뀌거나 삭제되면 원본 게시물에서 다시 확인해야 합니다.
 
 로컬 보관이 필요한 사진은 행사 날짜를 기준으로 `public/media/official/<YYYY-MM-DD>/group/` 또는 `individual/`에 넣고 `officialPhoto` 함수로 경로를 연결할 수 있습니다. 이 함수는 빌드 환경의 기본 경로를 반영합니다. 릴스는 현재 공식 Instagram 게시물 링크를 `officialReels`에 기록해 원본으로 이동하는 방식이며, YouTube 임베드는 아직 연결하지 않았습니다. 각 분류의 자료가 연결되면 기존 지도 상세에 해당 탭이 나타나며, 자료가 없는 분류는 탭을 숨깁니다.
 
@@ -207,11 +207,11 @@ Supabase 프로젝트에 DB 마이그레이션과 `community-api` Edge Function�
 
 Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community-api/`에 Hono·Cloudflare Workers API와 Better Auth, PostgreSQL 기반 로컬 파일럿을 별도로 구성했습니다. 일반 GitHub Pages 빌드와 공개 운영은 계속 Supabase를 사용하고, `npm run worker:dev`로 실행하는 Worker 빌드에서만 Better Auth와 Worker 커뮤니티 API를 화면에 연결합니다. X 로그인은 `users.read`와 `tweet.read` scope가 필요하지만, 앱은 프로필 API만 호출하고 게시물 API는 호출하지 않습니다.
 
-2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 여러 장의 부분 실패·재시도에 대한 실제 브라우저 QA, Neon·Hyperdrive·원격 R2와 Cron 연결, 기존 데이터 이전은 남아 있습니다. 현재 사진 저장은 Wrangler의 로컬 R2를 사용하며 원격 Worker 배포나 운영 데이터 전환은 하지 않았습니다.
+2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 당시에는 Wrangler의 로컬 R2를 사용했으며 원격 Worker를 배포하지 않았습니다. 후속 스테이징 결과는 아래 기록을 따르며, 여러 장의 부분 실패·재시도 브라우저 QA, Cron 연결과 기존 데이터 이전은 남아 있습니다.
 
 로컬 DB와 Worker 실행 방법, API·보안 경계 및 미완료 항목은 [Worker 파일럿 안내](workers/community-api/README.md)와 [백엔드 이전 현황 및 파일럿 기록](docs/backend-migration/current-state-and-pilot.md)을 참고하세요.
 
-별도 스테이징은 `worker-staging` 모드와 `wrangler.toml`의 `env.staging`으로 준비했습니다. `npm run worker:staging:build`는 타입 검사·분리된 정적 번들·배포 dry-run만 수행하며 실제 자원을 생성하지 않습니다. 비용 조건, 비밀값 파일, OAuth callback과 실제 연결 순서는 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)에 있습니다. Neon·Hyperdrive·원격 R2 연결과 스테이징 배포는 아직 수행하지 않았습니다.
+별도 스테이징은 `worker-staging` 모드와 `wrangler.toml`의 `env.staging`으로 분리했고, 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포했습니다. 12/7까지 세 소셜 로그인·복귀 경로·Kakao 첫 닉네임 설정과 계정 분리, 방명록·후기 작성과 수정, 실제 Turnstile을 통과한 합성 사진 업로드·조회, 좋아요 취소를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 DB 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 재배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. 기각한 QA 글·사진은 삭제됐고 나머지 QA 방명록·후기는 보존 중입니다. 최종 QA 자료 정리, 계정 탈퇴, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `npm run worker:staging:build`는 타입 검사·정적 번들·배포 dry-run만 수행합니다. 자원·비용 조건과 상세 검증 결과는 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)에 기록합니다. 공개 운영 서비스는 계속 GitHub Pages·Supabase를 사용합니다.
 
 ## 개발 현황
 
@@ -230,7 +230,7 @@ Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community
 - [x] 영상통화 5건은 장소 없이 보존하고 대면 일정은 지도 장소에 연결
 - [x] 사용자가 확인한 과거 일정의 세트리스트 입력 및 상태 구분
 - [ ] 향후 일정의 세트리스트를 공연 후 확인해 갱신
-- [x] 장소 86곳의 지도 좌표 입력 (일부 넓은 장소는 대표 지점)
+- [x] 장소 88곳의 지도 좌표 입력 (일부 넓은 장소는 대표 지점)
 - [ ] 아카이브 맞춤 지도 스타일
 - [x] 현재 지역을 제외한 일정 등록 지역(한국·중국·일본 등)으로 이동
 - [x] 거리별 카메라 배율을 적용하는 시간순 지도 탐방과 도착 마커 누적
