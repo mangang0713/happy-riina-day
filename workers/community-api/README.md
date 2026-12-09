@@ -13,7 +13,7 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 
 ### 별도 스테이징 준비
 
-`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포하고 기본 요청 13개를 확인했습니다. 12/7 세 소셜 로그인·복귀, Kakao 첫 닉네임 설정·계정 분리, 방명록·후기 작성/수정, 좋아요 전환, 실제 Turnstile과 R2 사진 업로드/조회를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. 기각한 QA 글·사진은 삭제됐고 나머지 QA 방명록·후기는 보존 중입니다. 최종 QA 자료 정리, 계정 탈퇴, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
+`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포하고 기본 요청 13개를 확인했습니다. 12/7 세 소셜 로그인·복귀, Kakao 첫 닉네임 설정·계정 분리, 방명록·후기 작성/수정, 좋아요 전환, 실제 Turnstile과 R2 사진 업로드/조회를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. QA 글·후기·사진 정리와 저장량 0을 확인했고 기각 결과 안내 1건은 보존 중입니다. 예약 정리 진입점의 누락 연결을 보완해 12/10 스테이징에 배포했고, 분리된 로컬 DB에서 Worker 테스트 68개가 모두 통과했습니다. 계정 탈퇴, 원격 한도·중단 스위치, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
 
 12/3 개발용 Google·X·Kakao 앱에 스테이징 callback을 추가 저장하고 기존 localhost callback도 유지됨을 재조회했습니다. Turnstile은 기존 호스트 4개를 보존한 채 스테이징 hostname을 추가했습니다. 12/4 해당 Worker의 secret 8개를 등록하고 값이 아닌 이름·암호화 유형만 조회했습니다. 실제 QA 범위와 DB 집계는 [스테이징 기록](../../docs/backend-migration/staging-preparation.md)에 날짜별로 남깁니다.
 
@@ -50,7 +50,7 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - `migrations/0001_better_auth.sql`~`0003_media_upload_reservations.sql`: 로컬 파일럿용 PostgreSQL 스키마 및 업로드 예약 필드
 - `migrations/0004_media_daily_usage.sql`: 사이트 전체 사진 호출의 일일 집계 테이블. 로컬 임시 QA 스키마에서 검증한 뒤 12/3 Neon 스테이징에 적용했습니다. 기존 로컬 public 스키마는 아직 미적용입니다.
 
-신고·관리·이의제기·7일 만료 정리·계정 삭제까지 로컬 Worker 파일럿에 구현되어 있습니다. Worker 모드에서 Google OAuth 로그인을 확인했고, 사용자가 X·Kakao 로컬 로그인을 완료했다고 확인했습니다. 방명록·후기 쓰기 요청은 서버의 Turnstile Siteverify를 통과해야 저장됩니다. 별도 Neon·Hyperdrive와 원격 R2의 기본 저장·조회·QA 자료 삭제와 사용량 반환을 확인했습니다. 스테이징의 신고·관리·이의제기 승인/기각과 작성자 결과까지 확인했습니다. 최종 QA 자료 정리, 계정 탈퇴, 여러 장 사진의 부분 실패·재시도, 원격 한도·중단 스위치·Cron 검증과 기존 사용자·콘텐츠 이전은 남아 있습니다. GitHub Pages 공개 화면과 Supabase 운영 데이터는 변경하지 않았습니다.
+신고·관리·이의제기·7일 만료 정리·계정 삭제까지 로컬 Worker 파일럿에 구현되어 있습니다. Worker 모드에서 Google OAuth 로그인을 확인했고, 사용자가 X·Kakao 로컬 로그인을 완료했다고 확인했습니다. 방명록·후기 쓰기 요청은 서버의 Turnstile Siteverify를 통과해야 저장됩니다. 별도 Neon·Hyperdrive와 원격 R2의 기본 저장·조회·QA 자료 삭제와 사용량 반환을 확인했습니다. 스테이징의 신고·관리·이의제기 승인/기각과 작성자 결과까지 확인했습니다. 계정 탈퇴, 여러 장 사진의 부분 실패·재시도, 원격 한도·중단 스위치·Cron 검증과 기존 사용자·콘텐츠 이전은 남아 있습니다. GitHub Pages 공개 화면과 Supabase 운영 데이터는 변경하지 않았습니다.
 
 업로드는 먼저 PostgreSQL 트랜잭션으로 계정·전체 사용량을 잠그고 10분간 용량을 예약합니다. 파일 저장 또는 DB 확정에 실패하면 R2 객체를 정리한 뒤 예약을 해제합니다. 저장 결과가 불확실하거나 삭제 정리까지 실패하면 예약량을 유지하고, 다음 업로드 요청 시 만료된 예약을 제한된 개수씩 다시 정리합니다. R2 파일은 공개 URL로 노출하지 않으며 Worker가 게시물 공개 상태와 신고자별 숨김 여부를 확인한 뒤 전달합니다.
 
