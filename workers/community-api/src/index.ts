@@ -187,4 +187,9 @@ export async function scheduled(
   }
 }
 
-export default app;
+// Cloudflare는 기본 내보내기에서 이벤트 처리기를 찾습니다.
+// 이름 있는 scheduled 선언만 두면 Cron이 연결되지 않으므로 HTTP 처리와 함께 등록합니다.
+export default {
+  fetch: app.fetch,
+  scheduled,
+} satisfies ExportedHandler<WorkerEnv>;
