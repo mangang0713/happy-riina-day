@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/authContext';
+import { isWorkerBackend } from '../features/community/backendMode';
 import {
   getAdminCommunitySettings,
   updateAdminCommunitySettings,
@@ -74,7 +75,7 @@ function AdminSettingsPage() {
         </p>
       </div>
       {!configured && (
-        <div className="community-alert">Supabase 설정이 필요합니다.</div>
+        <div className="community-alert">인증·커뮤니티 설정이 필요합니다.</div>
       )}
       {configured && !user && (
         <div className="community-alert">
@@ -138,7 +139,7 @@ function AdminSettingsPage() {
                 settings.database_stop_bytes,
               )}
               max={settings.database_stop_bytes}
-              aria-label="Supabase 데이터베이스 사용량"
+              aria-label="데이터베이스 사용량"
             />
           </div>
           <div className="account-card">
@@ -154,12 +155,21 @@ function AdminSettingsPage() {
               max={settings.storage_limit_bytes}
               aria-label="사용자 사진 저장 공간 사용량"
             />
-            <p className="community-small">
-              월 전송량은 Supabase 대시보드에서 확인합니다.{' '}
-              {(settings.egress_warning_bytes / 1024 ** 3).toFixed(1)}GB에서
-              경고하고 4GB에 가까워지면 운영 설정에서 사용자 기능과 사진 보기를
-              중단해 주세요.
-            </p>
+            {/* Worker의 사진 요청 예산과 Supabase의 전송량 기준은 서로 다른 운영 지표입니다. */}
+            {isWorkerBackend ? (
+              <p className="community-small">
+                사진 조회·업로드의 일일 요청 한도는 서버에서 적용합니다.
+                Cloudflare 대시보드의 Worker·R2 사용량과 Neon 대시보드의
+                데이터베이스·컴퓨트 사용량도 함께 확인해 주세요.
+              </p>
+            ) : (
+              <p className="community-small">
+                월 전송량은 Supabase 대시보드에서 확인합니다.{' '}
+                {(settings.egress_warning_bytes / 1024 ** 3).toFixed(1)}GB에서
+                경고하고 4GB에 가까워지면 운영 설정에서 사용자 기능과 사진
+                보기를 중단해 주세요.
+              </p>
+            )}
           </div>
           <Link className="back-link" to="/admin/reports">
             ← 신고 검토
