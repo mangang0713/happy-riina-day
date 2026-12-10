@@ -13,7 +13,9 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 
 ### 별도 스테이징 준비
 
-`worker-staging` 빌드는 전용 공개 설정 폴더와 `dist-workers-staging/`을 사용합니다. `env.staging`은 별도 Worker·Hyperdrive·private R2를 참조하며 초기 Cron은 비활성화합니다. 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포하고 기본 요청 13개를 확인했습니다. 12/7 세 소셜 로그인·복귀, Kakao 첫 닉네임 설정·계정 분리, 방명록·후기 작성/수정, 좋아요 전환, 실제 Turnstile과 R2 사진 업로드/조회를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. QA 글·후기·사진 정리와 저장량 0을 확인했고 기각 결과 안내 1건은 보존 중입니다. 예약 정리 진입점의 누락 연결을 보완해 12/10 스테이징에 배포했고, 분리된 로컬 DB에서 Worker 테스트 68개가 모두 통과했습니다. 계정 탈퇴, 원격 한도·중단 스위치, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `.dev.vars.staging`은 Git에서 제외하며 비밀값이 없는 예시만 추적합니다.
+`worker-staging` 모드는 전용 공개 설정과 `dist-workers-staging/`, `env.staging`의 별도 Worker·Hyperdrive·private R2를 사용합니다. [스테이징](https://happy-riina-day-staging.mangang0713.workers.dev)에서 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 확인했습니다. 12/10 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 같은 날 분리된 로컬 PostgreSQL에서 Worker 검사 68개가 모두 통과했습니다.
+
+현재 숨김 QA 글 2건·대기 이의제기 1건·기존 결과 안내 1건을 보존하며 사진·저장량·예약량은 0입니다. 원격 Cron 목록·R2 객체 대조, 원격 한도·사진 중단 스위치, 계정 탈퇴·복수 사진 재시도·모바일 QA와 운영 자료 이전은 남아 있습니다. 상시 Cron은 켜지 않았고 `.dev.vars.staging`은 Git에서 제외합니다.
 
 12/3 개발용 Google·X·Kakao 앱에 스테이징 callback을 추가 저장하고 기존 localhost callback도 유지됨을 재조회했습니다. Turnstile은 기존 호스트 4개를 보존한 채 스테이징 hostname을 추가했습니다. 12/4 해당 Worker의 secret 8개를 등록하고 값이 아닌 이름·암호화 유형만 조회했습니다. 실제 QA 범위와 DB 집계는 [스테이징 기록](../../docs/backend-migration/staging-preparation.md)에 날짜별로 남깁니다.
 
@@ -45,7 +47,7 @@ Docker 데이터는 `community-postgres-data` 로컬 볼륨에 남습니다. `np
 - `/api/v1/reports`, `/api/v1/admin/reports`, `/api/v1/admin/hidden-content`: 신고 제출·관리자 검토·숨김 목록 조회. 신고자는 본인에게 신고 대상 글을 숨길 수 있고, 본인 글 신고 및 중복 신고는 거절합니다.
 - `/api/v1/admin/content/:type/:id/hide|restore`: 관리자가 사유와 함께 글을 숨기고 복원합니다. 숨김 후 7일을 보존 기간으로 둡니다.
 - `/api/v1/content/:type/:id/appeals`, `/api/v1/admin/appeals/:appealId/decision`, `/api/v1/me/content`: 작성자 이의제기, 관리자 승인·기각, 내 게시글과 이의제기 결과 조회. 승인하면 자동 복원하고, 기각하면 글과 사진을 삭제한 뒤 기각 사유만 7일 동안 보존합니다.
-- Cron 처리 코드는 7일 보존 기한이 지난 숨김 글과 만료된 이의제기 결과 안내를 제한된 배치로 정리하며 대기 중인 이의제기 글은 보존합니다. 기본 설정은 15분 간격이지만 별도 스테이징 예약은 현재 비활성화되어 있어 실제 예약 실행은 아직 검증하지 않았습니다.
+- Cron 처리 코드는 7일 보존 기한이 지난 숨김 글과 만료된 이의제기 결과 안내를 제한된 배치로 정리하며 대기 중인 이의제기 글은 보존합니다. 기본 설정은 15분 간격입니다. 12/10 별도 스테이징에서 승인한 QA 자료로 임시 1분 예약 실행과 삭제·보존 결과를 확인한 뒤 예약 해제 요청을 완료했습니다. 원격 목록 최종 대조는 남아 있으며 상시 예약을 활성화하지 않습니다.
 - `POST /api/auth/delete-user`: Better Auth의 최근 로그인 확인(기본 24시간 이내)을 거쳐 계정을 삭제합니다. 삭제 전 방명록·후기는 `익명 사용자`로 보존하고, 좋아요·작성자 이의제기·계정 소유 사진·진행 중 사진 예약을 지우며 저장량을 정산합니다. Better Auth가 소셜 계정·세션·프로필·관리자 권한을 제거하고, 신고 기록은 신고자 계정 연결을 끊어 보존합니다.
 - `migrations/0001_better_auth.sql`~`0003_media_upload_reservations.sql`: 로컬 파일럿용 PostgreSQL 스키마 및 업로드 예약 필드
 - `migrations/0004_media_daily_usage.sql`: 사이트 전체 사진 호출의 일일 집계 테이블. 로컬 임시 QA 스키마에서 검증한 뒤 12/3 Neon 스테이징에 적용했습니다. 기존 로컬 public 스키마는 아직 미적용입니다.

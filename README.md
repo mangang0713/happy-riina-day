@@ -207,11 +207,13 @@ Supabase 프로젝트에 DB 마이그레이션과 `community-api` Edge Function�
 
 Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community-api/`에 Hono·Cloudflare Workers API와 Better Auth, PostgreSQL 기반 로컬 파일럿을 별도로 구성했습니다. 일반 GitHub Pages 빌드와 공개 운영은 계속 Supabase를 사용하고, `npm run worker:dev`로 실행하는 Worker 빌드에서만 Better Auth와 Worker 커뮤니티 API를 화면에 연결합니다. X 로그인은 `users.read`와 `tweet.read` scope가 필요하지만, 앱은 프로필 API만 호출하고 게시물 API는 호출하지 않습니다.
 
-2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 당시에는 Wrangler의 로컬 R2를 사용했으며 원격 Worker를 배포하지 않았습니다. 후속 스테이징 결과는 아래 기록을 따르며, 여러 장의 부분 실패·재시도 브라우저 QA, Cron 연결과 기존 데이터 이전은 남아 있습니다.
+2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 당시에는 Wrangler의 로컬 R2를 사용했으며 원격 Worker를 배포하지 않았습니다. 후속 스테이징 결과는 아래 기록을 따르며, 여러 장의 부분 실패·재시도 브라우저 QA와 기존 데이터 이전은 남아 있습니다.
 
 로컬 DB와 Worker 실행 방법, API·보안 경계 및 미완료 항목은 [Worker 파일럿 안내](workers/community-api/README.md)와 [백엔드 이전 현황 및 파일럿 기록](docs/backend-migration/current-state-and-pilot.md)을 참고하세요.
 
-별도 스테이징은 `worker-staging` 모드와 `wrangler.toml`의 `env.staging`으로 분리했고, 2026-12-04 [테스트 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)에 배포했습니다. 12/7까지 세 소셜 로그인·복귀 경로·Kakao 첫 닉네임 설정과 계정 분리, 방명록·후기 작성과 수정, 실제 Turnstile을 통과한 합성 사진 업로드·조회, 좋아요 취소를 확인했습니다. 승인받은 당시 QA 글·사진을 삭제해 DB 사용량 반환을 확인했으며 사진 캐시 보완도 스테이징에 재배포했습니다. 이후 승인한 X 관리자 1명으로 신고자 숨김·사진 접근 차단, 사유부 숨김·신고 기각, 후기 직접 숨김·복원, 작성자 이의제기 승인 시 자동 재공개와 기각 시 본문·사진 삭제·작성자 사유 안내를 확인했습니다. QA 글·후기·사진 정리와 저장량 0을 확인했고 기각 결과 안내 1건은 보존 중입니다. 예약 정리 진입점의 누락 연결을 보완해 12/10 스테이징에 배포했고, 분리된 로컬 DB에서 Worker 테스트 68개가 모두 통과했습니다. 계정 탈퇴, 원격 한도·중단 스위치, 비활성 Cron 검증과 운영 데이터 이전은 남아 있습니다. `npm run worker:staging:build`는 타입 검사·정적 번들·배포 dry-run만 수행합니다. 자원·비용 조건과 상세 검증 결과는 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)에 기록합니다. 공개 운영 서비스는 계속 GitHub Pages·Supabase를 사용합니다.
+별도 [스테이징 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)는 `worker-staging` 모드와 별도 Neon·Hyperdrive·private R2를 사용합니다. 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 QA했습니다. 12/10 실제 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 분리된 로컬 PostgreSQL의 Worker 검사 68개가 모두 통과했습니다.
+
+현재 숨김 QA 글 2건·대기 이의제기 1건·기존 결과 안내 1건을 보존하며 사진·저장량·예약량은 0입니다. Cloudflare 원격 Cron 목록·R2 객체 대조, 원격 한도·사진 중단 스위치, 계정 탈퇴·복수 사진 재시도·모바일 QA와 운영 자료 이전은 남아 있습니다. `npm run worker:staging:build`는 타입·정적 빌드·배포 dry-run만 수행합니다. 비용·자원·날짜별 검증은 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)를 따릅니다. 공개 운영은 계속 GitHub Pages·Supabase를 사용합니다.
 
 ## 개발 현황
 
