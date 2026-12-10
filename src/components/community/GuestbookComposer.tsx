@@ -160,9 +160,7 @@ function GuestbookComposer({
       resetTurnstile();
       setTermsAccepted(false);
       onMessage(
-        continuingUpload
-          ? '남은 사진을 글에 추가했습니다.'
-          : '축하 글을 등록했습니다.',
+        continuingUpload ? '사진을 추가했습니다.' : '축하 글을 등록했습니다.',
       );
     } catch (error) {
       const details = getCommunityErrorDetails(error);

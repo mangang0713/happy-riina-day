@@ -101,6 +101,13 @@ function GuestbookPage() {
     void loadPosts();
   }, [loadPosts]);
 
+  // 저장·수정 안내는 목록을 밀어내지 않고 잠시 표시하며 페이지 이동 시 예약을 정리합니다.
+  useEffect(() => {
+    if (!message) return;
+    const timeoutId = window.setTimeout(() => setMessage(''), 3500);
+    return () => window.clearTimeout(timeoutId);
+  }, [message]);
+
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -332,11 +339,6 @@ function GuestbookPage() {
           onMessage={setMessage}
         />
       )}
-      {message && (
-        <p className="community-message" role="status">
-          {message}
-        </p>
-      )}
       <div className="community-list-heading">
         <h2>남겨진 글</h2>
         <span>{visiblePosts.length}개 표시</span>
@@ -537,6 +539,11 @@ function GuestbookPage() {
         >
           더 불러오기
         </button>
+      )}
+      {message && (
+        <div className="community-toast" role="status" aria-live="polite">
+          {message}
+        </div>
       )}
       <CommunityReportDialog
         target={reportTarget}
