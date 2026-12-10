@@ -213,7 +213,7 @@ Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community
 
 별도 [스테이징 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)는 `worker-staging` 모드와 별도 Neon·Hyperdrive·private R2를 사용합니다. 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 QA했습니다. 12/10 실제 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 분리된 로컬 PostgreSQL의 Worker 검사 68개가 모두 통과했습니다.
 
-현재 숨김 QA 글 2건·대기 이의제기 1건·기존 결과 안내 1건을 보존하며 사진·저장량·예약량은 0입니다. Cloudflare 원격 Cron 목록·R2 객체 대조, 원격 한도·사진 중단 스위치, 계정 탈퇴·복수 사진 재시도·모바일 QA와 운영 자료 이전은 남아 있습니다. `npm run worker:staging:build`는 타입·정적 빌드·배포 dry-run만 수행합니다. 비용·자원·날짜별 검증은 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)를 따릅니다. 공개 운영은 계속 GitHub Pages·Supabase를 사용합니다.
+Cloudflare에서 Cron 목록과 R2 개체 목록이 비어 있는 것까지 확인했습니다. 이후 사진 QA 글 1건은 저장됐지만 수동 Turnstile 확인 대기로 3장 업로드·재시도 완료는 미검증입니다. 현재 숨김 QA 글 2건과 이 공개 QA 글 1건·대기 이의제기 1건·기존 결과 안내 1건을 보존하며 사진·저장량·예약량은 0입니다. 원격 한도·사진 중단 스위치, 계정 탈퇴·복수 사진 재시도·모바일 QA와 운영 자료 이전은 남아 있습니다. `npm run worker:staging:build`는 타입·정적 빌드·배포 dry-run만 수행합니다. 비용·자원·날짜별 검증은 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)를 따릅니다. 공개 운영은 계속 GitHub Pages·Supabase를 사용합니다.
 
 ## 개발 현황
 
