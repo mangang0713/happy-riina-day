@@ -207,13 +207,13 @@ Supabase 프로젝트에 DB 마이그레이션과 `community-api` Edge Function�
 
 Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community-api/`에 Hono·Cloudflare Workers API와 Better Auth, PostgreSQL 기반 로컬 파일럿을 별도로 구성했습니다. 일반 GitHub Pages 빌드와 공개 운영은 계속 Supabase를 사용하고, `npm run worker:dev`로 실행하는 Worker 빌드에서만 Better Auth와 Worker 커뮤니티 API를 화면에 연결합니다. X 로그인은 `users.read`와 `tweet.read` scope가 필요하지만, 앱은 프로필 API만 호출하고 게시물 API는 호출하지 않습니다.
 
-2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 당시에는 Wrangler의 로컬 R2를 사용했으며 원격 Worker를 배포하지 않았습니다. 후속 스테이징 결과는 아래 기록을 따르며, 여러 장의 부분 실패·재시도 브라우저 QA와 기존 데이터 이전은 남아 있습니다.
+2026-11-26~27 로컬 QA에서 기존 로그인 세션으로 무효 Turnstile 토큰의 `403 BOT_CHECK_FAILED`, 방명록 사진 미리보기·저장, 후기 수정·사진 업로드·사진만 삭제를 확인했습니다. 사진별 새 일회용 토큰과 부분 실패 후 재시도는 클라이언트 자동 검사로 검증합니다. 격리된 로컬 PostgreSQL을 사용한 Worker 검사 39개와 커뮤니티 클라이언트 검사 5개가 통과했습니다. 이의제기 승인·기각과 작성자 결과 표시는 앞선 Google 계정 QA에서 확인했습니다. 당시에는 Wrangler의 로컬 R2를 사용했으며 원격 Worker를 배포하지 않았습니다. 실제 원격 사진 부분 실패·재시도 등 후속 결과는 아래 스테이징 기록을 따릅니다. 기존 운영 데이터 이전은 아직 진행하지 않았습니다.
 
 로컬 DB와 Worker 실행 방법, API·보안 경계 및 미완료 항목은 [Worker 파일럿 안내](workers/community-api/README.md)와 [백엔드 이전 현황 및 파일럿 기록](docs/backend-migration/current-state-and-pilot.md)을 참고하세요.
 
 별도 [스테이징 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)는 `worker-staging` 모드와 별도 Neon·Hyperdrive·private R2를 사용합니다. 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 QA했습니다. 12/10 실제 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 분리된 로컬 PostgreSQL의 Worker 검사 68개가 모두 통과했습니다.
 
-사진 이어 올리기·업로드/보기 중단과 복구를 실제 스테이징에서 검증했습니다. 12/11 방명록 완료 팝업(3.5초 자동 닫힘)과 관리자 안내를 반영하고 이전 공개 QA 글 2건·사진 4장을 정리했습니다. 이어 사용자 승인 후 Google 테스트 계정을 탈퇴해 인증·세션·프로필·좋아요와 합성 사진 2장 제거, 방명록·후기 각 1건의 익명 전환을 DB·화면·R2·삭제 주소로 확인했습니다. 현재 익명 QA 글 2건과 기존 숨김 QA 글 2건·대기 이의제기 1건·결과 안내 1건은 보존하며 사진·저장량·예약량은 0입니다. 세 스위치는 켜져 있고 Cron은 꺼져 있습니다. 원격 한도 경계·중간 사진 실패 재현·실제 모바일 로그인·운영 자료 이전은 남아 있습니다. `npm run worker:staging:build`는 타입·정적 빌드·배포 dry-run만 수행합니다. 비용·자원·날짜별 검증은 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)를 따릅니다. 공개 운영은 계속 GitHub Pages·Supabase를 사용합니다.
+실제 스테이징에서 사진 이어 올리기·업로드/보기 중단과 복구, 계정 탈퇴 후 인증·사진·좋아요 제거와 글 익명 전환을 검증했습니다. 12/14에는 첫 사진 저장 뒤 중간 파일의 형식 오류를 재현하고, 잘못된 파일을 교체해 같은 글에 남은 사진만 추가되는지 확인했습니다. 승인된 QA 자료는 정리했으며 사진·저장량·예약량은 0입니다. 익명 QA 글 2건과 기존 숨김 QA 글 2건·대기 이의제기 1건·결과 안내 1건은 보존합니다. 세 기능 스위치는 켜져 있으며 상시 Cron은 추가하지 않았습니다. 원격 한도 경계·실제 저장소/네트워크 장애·모바일 로그인·운영 자료 이전은 남아 있습니다. `npm run worker:staging:build`는 타입·정적 빌드·배포 dry-run만 수행합니다. 비용·자원·날짜별 검증은 [스테이징 준비 안내](docs/backend-migration/staging-preparation.md)를 따릅니다. 공개 운영은 계속 GitHub Pages·Supabase를 사용합니다.
 
 ## 개발 현황
 
