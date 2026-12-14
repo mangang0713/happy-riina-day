@@ -92,7 +92,7 @@ function SiteLayout() {
     <div className="site-shell flex min-h-dvh flex-col bg-page text-text">
       <header className="relative z-[8] grid min-h-[58px] grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-border bg-surface/[0.96] pl-[max(20px,env(safe-area-inset-left,0px))] pr-[max(20px,env(safe-area-inset-right,0px))] shadow-[0_2px_12px_rgb(35_50_36_/_8%)] max-[600px]:min-h-[54px] max-[600px]:grid-cols-[minmax(0,1fr)_auto_auto] max-[600px]:gap-1 max-[600px]:pl-[max(10px,env(safe-area-inset-left,0px))] max-[600px]:pr-[max(10px,env(safe-area-inset-right,0px))]">
         <Link
-          className="inline-flex w-fit items-center gap-[9px] text-[13px] font-extrabold tracking-[.06em] text-inherit no-underline max-[600px]:gap-1.5 max-[600px]:whitespace-nowrap max-[600px]:text-[11px] max-[600px]:tracking-[.02em]"
+          className="inline-flex min-h-11 w-fit items-center gap-[9px] text-[13px] font-extrabold tracking-[.06em] text-inherit no-underline max-[600px]:gap-1.5 max-[600px]:whitespace-nowrap max-[600px]:text-[11px] max-[600px]:tracking-[.02em]"
           to="/"
           aria-label="H1-KEY Activity Archive 홈"
         >
@@ -112,7 +112,7 @@ function SiteLayout() {
         >
           <NavLink
             className={({ isActive }) =>
-              `inline-flex min-h-10 items-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline transition-colors hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2 max-[600px]:px-[7px] max-[600px]:text-xs max-[600px]:whitespace-nowrap ${isActive ? 'bg-section text-brand-green' : ''}`
+              `inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline transition-colors hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2 max-[600px]:px-[7px] max-[600px]:text-xs max-[600px]:whitespace-nowrap ${isActive ? 'bg-section text-brand-green' : ''}`
             }
             to="/archive"
           >
@@ -120,7 +120,7 @@ function SiteLayout() {
           </NavLink>
           <NavLink
             className={({ isActive }) =>
-              `inline-flex min-h-10 items-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline transition-colors hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2 max-[600px]:px-[7px] max-[600px]:text-xs max-[600px]:whitespace-nowrap ${isActive ? 'bg-section text-brand-green' : ''}`
+              `inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline transition-colors hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2 max-[600px]:px-[7px] max-[600px]:text-xs max-[600px]:whitespace-nowrap ${isActive ? 'bg-section text-brand-green' : ''}`
             }
             to="/guestbook"
           >
@@ -136,7 +136,7 @@ function SiteLayout() {
           ) : user ? (
             <>
               <button
-                className="grid h-[42px] w-[42px] place-items-center rounded-full border border-border bg-section p-0 transition-colors hover:border-brand-green hover:bg-brand-lime focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-3 max-[600px]:h-10 max-[600px]:w-10"
+                className="grid h-11 w-11 place-items-center rounded-full border border-border bg-section p-0 transition-colors hover:border-brand-green hover:bg-brand-lime focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-3"
                 type="button"
                 ref={profileMenuButtonRef}
                 aria-label={
@@ -215,7 +215,7 @@ function SiteLayout() {
             </>
           ) : (
             <Link
-              className="inline-flex min-h-10 items-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2"
+              className="inline-flex min-h-11 items-center rounded-[10px] px-[13px] text-sm font-medium text-muted no-underline hover:bg-section hover:text-brand-green focus-visible:outline-3 focus-visible:outline-brand-green focus-visible:outline-offset-2"
               to="/account"
             >
               로그인
@@ -228,13 +228,13 @@ function SiteLayout() {
       </main>
       <footer className="flex justify-center gap-[18px] border-t border-border bg-surface px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
         <Link
-          className="inline-flex min-h-9 items-center text-[11px] text-muted no-underline"
+          className="inline-flex min-h-11 items-center text-[11px] text-muted no-underline"
           to="/policy/privacy"
         >
           개인정보 안내
         </Link>
         <Link
-          className="inline-flex min-h-9 items-center text-[11px] text-muted no-underline"
+          className="inline-flex min-h-11 items-center text-[11px] text-muted no-underline"
           to="/policy/community"
         >
           커뮤니티 운영 원칙

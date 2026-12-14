@@ -225,7 +225,8 @@
   background: #fff7f7;
 }
 .text-button {
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 8px 10px;
   border: 0;
   background: transparent;
@@ -929,7 +930,9 @@
 }
 .consent-field {
   display: flex;
-  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: 44px;
+  align-items: center;
   gap: 9px;
   color: var(--color-muted) !important;
   font-size: 12px !important;
@@ -940,7 +943,7 @@
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   accent-color: var(--color-brand-green);
 }
