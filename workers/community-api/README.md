@@ -4,6 +4,8 @@
 
 ## 로컬 실행
 
+운영 원본 이관 준비는 별도 [migration 안내](migration/README.md)를 따릅니다. 현재 최소 투영을 메모리에서 검사·변환하는 초안과 합성 테스트 46개를 추가했으며 `npm run migration:test`로 실행합니다. 운영 API·DB·사진 파일에는 연결하지 않고 실제 이관은 아직 하지 않았습니다.
+
 1. Docker Desktop 또는 Rancher Desktop을 실행합니다.
 2. 저장소 루트에서 `npm run worker:db:up`을 실행합니다. PostgreSQL은 `127.0.0.1:5433`에서만 열리고, 처음 시작할 때 `migrations/`의 SQL이 새 로컬 볼륨에 적용됩니다.
 3. 이 폴더의 `.dev.vars.example`을 `.dev.vars`로 복사합니다. OAuth를 실제 시험할 때만 각 provider 자격 증명을 로컬 파일에 넣습니다.
