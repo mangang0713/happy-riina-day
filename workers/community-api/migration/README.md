@@ -1,13 +1,15 @@
 # 계정·커뮤니티 이관 변환 초안
 
-`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. Supabase/Neon/Storage/R2 접속, 파일 읽기/쓰기, SQL 생성·실행, OAuth 요청 기능은 없습니다. 운영 API에서도 불러오지 않습니다.
+`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. 별도 로컬 리허설은 합성 입력을 전용 PostgreSQL에 저장·대조합니다. 운영 API는 이 모듈을 불러오지 않으며 Supabase/Neon/Storage/R2·OAuth에 연결하지 않습니다.
 
 ```sh
 npm run migration:test
 npm run worker:typecheck
+# 기존 로컬 PostgreSQL 컨테이너가 healthy일 때 합성 DB 검증
+npm run migration:db:test
 ```
 
-2026-12-15 합성 검사 **46개 통과**. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다. 기존 Worker의 DB 통합 테스트나 실제 원본 이관을 통과했다는 의미는 아닙니다.
+2026-12-16 메모리 검사 **60개(변환 46·접속 경계 14)**와 실제 로컬 PostgreSQL 통합 시나리오 **1개**를 통과했습니다. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다. 기존 Worker API의 DB 통합 테스트나 실제 원본 이관을 통과했다는 의미는 아닙니다.
 
 ## 파일별 책임
 
@@ -18,6 +20,10 @@ npm run worker:typecheck
 | community.ts | 작성자·일정·사진·신고·이의제기 관계와 저장량 대조 |
 | syntheticFixture.ts | 실제 이용자와 무관한 공개/숨김/익명 합성 자료 |
 | buildMigrationDraft.test.ts | 정상 보존과 충돌·누락·권한·보존 기한 거절 검사 |
+| localTarget.ts / localTarget.test.ts | 원격·기존 DB·연결 옵션 우회를 연결 전에 거부 |
+| localRehearsal.ts | 전용 로컬 DB 표식·스키마 확인, 매개변수 저장, 전체 행 대조·롤백 |
+| localRehearsal.integration.test.ts | 반복 저장·정밀도·충돌·뒤쪽 제약 오류와 취소 검증 |
+| scripts/rehearse-community-migration.mjs (루트) | 표식 있는 합성 DB 생성·마이그레이션·시험·자체 정리 |
 
 ## 입력 계약
 
@@ -53,6 +59,20 @@ npm run worker:typecheck
 
 성공 결과도 항상 **readyForImport: false**입니다. 초안에는 민감한 사용자/콘텐츠 자료가 들어갈 수 있으므로 나중에 실제 투영을 받을 때 로그·Git·채팅으로 출력하거나 평문 저장하면 안 됩니다. 현재 공개하는 자료는 합성 fixture뿐입니다.
 
-초안은 14개 표의 요청 제한 기록도 보존하지만 정책을 확정하거나 적용하지 않습니다. 새 `media_daily_usage`는 임의 생성하지 않습니다. 실제 로그인 연결, 사진 파일 바이트/해시·공개 권한, 제한 정책, 암호화된 내보내기·독립 보관 키·분리 대상 설정은 `pendingChecks`에 남깁니다. 다음은 초안을 격리된 합성 DB에 반복 적용·대조하는 도구와 실제 내보내기 경계를 준비하는 단계이며, 아직 DB writer나 실제 원본 exporter는 없습니다.
+초안은 14개 표의 요청 제한 기록도 보존하지만 운영 정책을 확정하거나 적용하지 않습니다. 새 `media_daily_usage`는 임의 생성하지 않습니다. 실제 로그인 연결, 사진 파일 바이트/해시·공개 권한, 제한 정책, 암호화된 내보내기·독립 보관 키·분리 대상 설정은 `pendingChecks`에 남깁니다. 실제 원본 exporter와 운영 importer는 아직 없습니다.
+
+## 합성 로컬 DB 리허설
+
+실행 명령은 사용자 파일이나 운영 URL을 받지 않습니다. `syntheticFixture.ts`의 자료만 사용하고 로컬 Docker 엔진의 `happy-riina-day-local-postgres` 컨테이너에 `happy_riina_day_migration_qa_<12자리 hex>` DB를 새로 만듭니다. 기존 0001~0004 스키마를 그 DB에만 적용합니다. 필요한 컨테이너·접속 정보는 `workers/compose.yaml`의 공개 로컬 개발값이며 기존 DB·볼륨을 재설정하지 않습니다.
+
+저장 도구는 `127.0.0.1:5433`, archive 역할·로컬 개발 암호, 전용 DB 이름만 받습니다. URL의 쿼리·fragment·다른 호스트/포트/DB는 연결 전에 거부하고, 연결 후 DB 실행 표식과 19개 표·저장 대상 컬럼을 확인합니다. Docker 엔진도 로컬 소켓으로 고정합니다. 직접 실행하는 DB 테스트에 필요한 주소는 래퍼의 하위 프로세스 환경에만 전달합니다. 환경 변수가 없을 때 DB 테스트를 성공/skip으로 취급하지 않습니다.
+
+저장은 하나의 트랜잭션에서 진행합니다. 기존 행은 `ON CONFLICT DO NOTHING` 뒤 전체 대조하며 다르면 롤백합니다. 기존 행을 덮어쓰거나 입력에 없는 행을 지워서 맞추지 않습니다. 완전히 빈 DB의 0002 기본 설정 행만 최초 합성 설정으로 바꿀 수 있습니다. 원문·마이크로초·익명/숨김 상태·이의제기 기한을 보존하고 JSON 투영으로 pg의 Date 변환을 피합니다. OAuth 토큰/비밀번호 컬럼은 모두 null, 세션·verification·새 일일 집계는 빈 표여야 합니다.
+
+12/16 최종 실행 `ccc542c58261`에서 첫 추가 26행(기본 설정 1행의 대체는 제외), 재실행 추가 0행·19개 표 건수/SHA-256 일치를 확인했습니다. 따옴표/SQL 모양의 본문, 큰 X ID·마이크로초·익명/숨김 보존과 기존 본문/설정 충돌·추가 행·기존 토큰·스키마 차이·잘못된 원본 참조/DB 표식 거부를 검사했습니다. 뒤쪽 요청 집계에 실제 CHECK 제약 오류를 넣었을 때 앞쪽 새 글도 취소됐습니다.
+
+보고서는 Git 제외 경로 `.wrangler/migration-rehearsal/<실행 ID>/report.json`에 건수·해시·검사 결과만 남깁니다. 검증 후 해당 실행 표식이 일치하는 전용 DB만 정리합니다. 실행 중 강제 종료·Docker 중단 시 자동 정리를 보장하지 않으며, 실패하면 표식과 남은 DB를 확인해야 합니다. 기존 개발 DB의 사용자 3·방명록 4·후기 1·사진 1은 전후 같았습니다. 기존 DB 전체 내용의 해시 대조는 아닙니다.
+
+이 결과는 **사진 메타데이터**와 합성 계정 관계의 SQL 보존 확인입니다. 파일 복사·바이트 해시·R2 접근·실제 소셜 재로그인·실제 원본 내보내기·운영 중 증분 병합은 검증하지 않았습니다. `readyForImport: false`도 유지합니다.
 
 원본 기준과 다음 전환 조건: [원본 확인](../../../docs/backend-migration/source-inventory-20261215.md), [백업·복구 및 이관 준비](../../../docs/backend-migration/rehearsal-and-cutover.md).

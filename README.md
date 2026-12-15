@@ -211,7 +211,7 @@ Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community
 
 로컬 DB와 Worker 실행 방법, API·보안 경계 및 미완료 항목은 [Worker 파일럿 안내](workers/community-api/README.md)와 [백엔드 이전 현황 및 파일럿 기록](docs/backend-migration/current-state-and-pilot.md)을 참고하세요.
 
-계정·콘텐츠 이전은 별도 [변환 모듈](workers/community-api/migration/README.md)에서 최소 투영을 검토용 초안으로 변환하며 합성 검사 46개를 통과했습니다. 실제 원본 내보내기·파일 복사·DB 저장 도구는 아직 없으며 운영 서비스에 연결하지 않았습니다.
+계정·콘텐츠 이전은 별도 [변환 모듈](workers/community-api/migration/README.md)에서 최소 투영을 검토용 초안으로 변환합니다. 합성 메모리 검사 60개와 전용 로컬 PostgreSQL의 반복 저장·충돌 거부·오류 롤백 검증을 통과했습니다. 운영 원본 내보내기·사진 복사·운영 importer는 아직 없으며 공개 서비스에는 연결하지 않았습니다.
 
 별도 [스테이징 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)는 `worker-staging` 모드와 별도 Neon·Hyperdrive·private R2를 사용합니다. 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 QA했습니다. 12/10 실제 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 분리된 로컬 PostgreSQL의 Worker 검사 68개가 모두 통과했습니다.
 
