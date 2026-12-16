@@ -9,6 +9,7 @@ import { photoPostsByScheduleId } from './schedulePhotos'
 import { officialScheduleMediaByScheduleId } from './officialScheduleMedia'
 
 // 사용자 확인 스프레드시트의 일정과 세트리스트입니다.
+// 2026-12-05 경남콘텐츠페어는 사용자가 확인한 다섯 곡의 공연 순서입니다.
 export const schedules: Schedule[] = [
   {
     "id": "schedule-2026-02-21-01",
@@ -1702,8 +1703,14 @@ export const schedules: Schedule[] = [
     "title": "2026 경남콘텐츠페어",
     "date": "2026-12-05",
     "startTime": "17:00",
-    "setlistStatus": "unknown",
-    "setlist": []
+    "setlistStatus": "known",
+    "setlist": [
+      "rose-between-buildings",
+      "lets-get-hot",
+      "it-was-summer",
+      "to-my-first-love",
+      "unbelievable"
+    ]
   }
 ]
 
@@ -1712,6 +1719,7 @@ export const schedules: Schedule[] = [
 // 11/12 사진은 사용자 확인에 따라 태국 11/11 일정에, 날짜 없는 10/27 영상은 당일 유원대에 연결합니다.
 // 11/23 영상은 친한친구로 확인했으며 자세한 출처는 docs/hessxl-media-update-2026-12-01.json에 보존합니다.
 // 12/5 영상 6건은 본문 날짜로 연결하며 목록 순서로 실제 공연 순서를 추정하지 않습니다.
+// 2129151566536155566은 사용자 확인된 출근길 영상으로, 곡 공연 횟수에 포함하지 않습니다.
 const xPostIdsByDate: Record<string, string[]> = {
   '2026-12-05': ['2129168586593939680', '2129168166672802221', '2129167691638513709', '2129161265033666581', '2129151566536155566', '2129150989446119494'],
   '2026-11-27': ['2126270505145847954'],
