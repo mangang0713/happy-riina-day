@@ -1,15 +1,17 @@
 # 계정·커뮤니티 이관 변환 초안
 
-`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. 별도 로컬 리허설은 합성 입력을 전용 PostgreSQL에 저장·대조합니다. 운영 API는 이 모듈을 불러오지 않으며 Supabase/Neon/Storage/R2·OAuth에 연결하지 않습니다.
+`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. 별도 로컬 리허설은 합성 입력을 전용 PostgreSQL에 저장·대조하고, 암호화 파일을 독립 프로세스에서 복구합니다. 운영 API는 이 모듈을 불러오지 않으며 Supabase/Neon/Storage/R2·OAuth에 연결하지 않습니다.
 
 ```sh
 npm run migration:test
 npm run worker:typecheck
 # 기존 로컬 PostgreSQL 컨테이너가 healthy일 때 합성 DB 검증
 npm run migration:db:test
+# Node.js 24 이상·아래 합성 이미지가 준비된 경우
+npm run migration:archive:test
 ```
 
-2026-12-16 메모리 검사 **60개(변환 46·접속 경계 14)**와 실제 로컬 PostgreSQL 통합 시나리오 **1개**를 통과했습니다. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다. 기존 Worker API의 DB 통합 테스트나 실제 원본 이관을 통과했다는 의미는 아닙니다.
+2026-12-16 메모리 검사 **92개(변환 46·접속 경계 14·암호화/파일 32)**, 실제 로컬 PostgreSQL 통합 시나리오 **1개**, 암호문의 **독립 프로세스 복구 2회**를 통과했습니다. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다. 기존 Worker API의 DB 통합 테스트나 실제 원본 이관을 통과했다는 의미는 아닙니다.
 
 ## 파일별 책임
 
@@ -24,6 +26,13 @@ npm run migration:db:test
 | localRehearsal.ts | 전용 로컬 DB 표식·스키마 확인, 매개변수 저장, 전체 행 대조·롤백 |
 | localRehearsal.integration.test.ts | 반복 저장·정밀도·충돌·뒤쪽 제약 오류와 취소 검증 |
 | scripts/rehearse-community-migration.mjs (루트) | 표식 있는 합성 DB 생성·마이그레이션·시험·자체 정리 |
+| encryptedArchive.ts / encryptedArchive.test.ts | AES-256-GCM 인증 암호화와 손상·잘못된 키·필드·용량 거부 검사 |
+| archivePayload.ts | 최소 투영과 사진 목록의 누락·경로·크기·SHA-256 대조 |
+| archiveRehearsal.ts | 합성 내보내기·독립 복구 실행, 사진 바이트·DB 반복 대조 |
+| syntheticPolicy.ts | 백업 밖에서 제공하는 합성 관리자·앱 검토 옵션 |
+| scripts/migration-archive-child.mjs (루트) | 키를 stdin으로만 받는 독립 프로세스 진입점 |
+| scripts/rehearse-encrypted-migration.mjs (루트) | 내보내기 종료·실패 차단·두 DB 복구·검증용 자료 정리 |
+| scripts/lib/local-rehearsal-db.mjs (루트) | 두 리허설의 로컬 Docker·DB 표식·기존 건수 확인 공통 처리 |
 
 ## 입력 계약
 
@@ -75,4 +84,22 @@ npm run migration:db:test
 
 이 결과는 **사진 메타데이터**와 합성 계정 관계의 SQL 보존 확인입니다. 파일 복사·바이트 해시·R2 접근·실제 소셜 재로그인·실제 원본 내보내기·운영 중 증분 병합은 검증하지 않았습니다. `readyForImport: false`도 유지합니다.
 
-원본 기준과 다음 전환 조건: [원본 확인](../../../docs/backend-migration/source-inventory-20261215.md), [백업·복구 및 이관 준비](../../../docs/backend-migration/rehearsal-and-cutover.md).
+## 합성 암호화 내보내기·독립 복구
+
+`migration:archive:test`는 Node.js 24 이상이 필요하며 Node 24.20.0에서 확인했습니다. 별도 프로세스에서 TS를 실행할 때 로컬 명령에만 `--experimental-transform-types`를 사용합니다. 앱 실행/배포 도구에는 적용하지 않습니다. 암호화 명령은 사용자 파일/URL을 인자로 받지 않으며 실제 내보내기 명령도 아닙니다.
+
+현재 합성 이미지는 루트의 Git 제외 파일 `qa-synthetic-20261030.webp`입니다. 크기 4,058바이트·SHA-256 `715cd86d5c2b08805c4605bbb1df586694f6141a14d4119f4fd2716d456ab6d8`가 맞아야 실행합니다. 파일이 없거나 다르면 사용자 사진으로 대체하거나 원본을 수정하지 않고 실패합니다. 저장소 복제만으로 이 이미지가 생기지는 않으며 이 사전 조건을 먼저 준비해야 합니다. 원본은 이동·수정·삭제·커밋하지 않습니다.
+
+1. 매 실행마다 메모리에 무작위 32바이트 키를 만듭니다. exporter가 최소 투영과 사진을 검사한 뒤 AES-256-GCM으로 암호화합니다. nonce는 12바이트 무작위, 인증 태그는 16바이트이며 포맷·버전을 AAD로 고정합니다. 키는 명령 인자·환경 변수·파일·보고서에 넣지 않고 익명 stdin 파이프로만 자식 프로세스에 전달합니다.
+2. exporter 프로세스를 종료한 뒤 restorer 두 개를 순서대로 실행합니다. restorer는 암호문·별도 합성 정책·stdin 키만 사용합니다. Node 파일 읽기 허용 목록에서 원본 이미지와 `syntheticFixture.ts`를 제외하고 실제 권한이 없는지도 검사합니다. 이는 로컬 파일 접근 제한이며 악성 코드를 완전히 격리하는 보안 경계나 네트워크 제한을 뜻하지 않습니다.
+3. 인증 태그를 통과한 후에만 JSON을 파싱합니다. 허용 필드·파일 수·경로·중복/누락·크기·SHA-256과 DB 관계를 모두 확인한 다음 복구합니다. 관리자 승인 옵션을 암호문에서 가져와 신뢰하지 않습니다. 잘못된 키·변조 파일은 DB/복원 파일을 만들기 전에 거부합니다.
+4. 별도 폴더에는 원본 경로 대신 경로의 해시 이름으로 합성 사진을 복원하고 바이트를 비교합니다. 전용 새 DB에 저장한 후 같은 자료를 한 번 더 적용해 추가 0행·전체 대조를 확인합니다. 두 독립 DB 사이에서도 19개 표와 파일 목록 해시가 같아야 성공합니다.
+5. 두 전용 DB와 복원한 임시 사진은 해당 실행 표식을 확인해 정리합니다. 원래 개발 DB의 주요 건수를 전후 비교하고 합성 원본은 보존합니다. 보고서에는 건수·해시·결과만 기록합니다.
+
+최종 실행 `cc586378df17`: 암호문 32,313바이트, DB마다 첫 추가 26행·재적용 0행, 19개 표 대조·사진 3장/12,174바이트 대조 통과. 동일 합성 WebP 원본을 메타데이터의 서로 다른 세 경로에 사용했습니다. 단위 검사에는 서로 다른 파일 바이트도 사용했습니다. 보고서는 `.wrangler/encrypted-rehearsal/cc586378df17/report.json`에 있으며 DB 두 개·임시 복원 파일 정리와 기존 주요 건수 유지도 확인했습니다. 앞선 권한 제한 시험 실패에서는 검증 DB가 정리됐으며, 새 출력 폴더의 쓰기 권한 범위를 조정한 최종 실행으로 확인했습니다.
+
+이 포맷은 **합성 리허설 전용**이며 평문 JSON 최대 16MiB·파일 최대 10개로 제한합니다. 사진 바이트는 암호문 안에 포함하고 평문 DB 스냅샷 파일은 쓰지 않습니다. 이번 키는 종료 때 메모리에서 폐기하므로 남은 암호문을 나중에 복구 가능한 운영 백업으로 사용할 수 없습니다. 런타임 내부의 모든 메모리 복사본까지 완전 소거한다고 보장하지 않습니다.
+
+실제 백업의 사용자 보관 키·키 손실 대응·대용량 스트리밍·일관된 Supabase 내보내기·R2 복구/권한·OAuth 재로그인·증분 이관은 남아 있습니다. SQL 실패 시 DB는 취소하지만 파일 시스템과 DB가 하나의 트랜잭션인 것은 아닙니다. 임시 복원 파일은 래퍼가 정리하며 프로세스 강제 종료 시 남을 수 있습니다. 현재 결과를 실제 운영 백업/복구 완료로 취급하지 않고 `readyForImport: false`를 유지합니다.
+
+원본 기준과 다음 전환 조건: [원본 확인](../../../docs/backend-migration/source-inventory-20261215.md), [백업·복구 및 이관 준비](../../../docs/backend-migration/rehearsal-and-cutover.md), [실제 내보내기 범위와 키 보관안](../../../docs/backend-migration/export-scope-and-key-custody.md). 마지막 문서는 실행 기준 제안이며 실제 사용자 자료나 키를 생성/보관한 기록이 아닙니다.

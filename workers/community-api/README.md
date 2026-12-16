@@ -4,7 +4,7 @@
 
 ## 로컬 실행
 
-운영 원본 이관 준비는 별도 [migration 안내](migration/README.md)를 따릅니다. `npm run migration:test`의 합성 메모리 검사 60개와 `npm run migration:db:test`의 전용 로컬 PostgreSQL 반복 저장·충돌 거부·오류 롤백을 확인했습니다. DB 명령은 합성 fixture만 사용하며 기존 DB·볼륨을 재설정하지 않습니다. 운영 API·원본 DB·사진 파일에는 연결하지 않고 실제 이관은 아직 하지 않았습니다.
+운영 원본 이관 준비는 별도 [migration 안내](migration/README.md)를 따릅니다. `npm run migration:test`의 합성 검사 92개, `migration:db:test`의 반복 저장·충돌 거부·오류 롤백과 `migration:archive:test`의 암호화·독립 프로세스 복구를 확인했습니다. 암호문으로 새 로컬 DB 두 곳·합성 사진을 복원하고 대조한 검증입니다. DB·암호화 명령은 합성 자료만 사용하며 기존 DB·볼륨을 재설정하지 않습니다. 운영 API·원본 DB·R2에는 연결하지 않았고 실제 이관도 아직 하지 않았습니다.
 
 1. Docker Desktop 또는 Rancher Desktop을 실행합니다.
 2. 저장소 루트에서 `npm run worker:db:up`을 실행합니다. PostgreSQL은 `127.0.0.1:5433`에서만 열리고, 처음 시작할 때 `migrations/`의 SQL이 새 로컬 볼륨에 적용됩니다.
