@@ -1,5 +1,5 @@
 // DB·OAuth·사진 파일을 사용하지 않는 합성 이관 자료와 운영자 검토 옵션입니다.
-import type { MigrationOptions } from './buildMigrationDraft';
+import { options, xSubject } from './syntheticPolicy';
 import type {
   CommunityTables,
   RowOf,
@@ -12,26 +12,8 @@ const id = (n: number) =>
 const created = '2026-02-21T12:34:56.123456+09:00';
 const captured = '2026-12-15T00:47:51.997298+00:00';
 // Number로 변환하면 손상되는 ID를 사용해 소셜 계정 식별값을 문자열로 보존하는지 검사합니다.
-const xSubject = '9007199254740993';
 const providers = ['x', 'google', 'kakao'] as const;
 const subjects = [xSubject, '109999999999999999999', '12345678'];
-const options: MigrationOptions = {
-  providerContexts: {
-    x: { sourceAppId: 'qa-x-app', targetAppId: 'qa-x-app', reviewed: true },
-    google: {
-      sourceAppId: 'qa-google-source',
-      targetAppId: 'qa-google-target',
-      reviewed: true,
-    },
-    kakao: {
-      sourceAppId: 'qa-kakao-app',
-      targetAppId: 'qa-kakao-app',
-      reviewed: true,
-    },
-  },
-  approvedAdminXSubjects: [xSubject],
-  validScheduleIds: ['schedule-2026-05-02-01'],
-};
 
 type Fixture = {
   formatVersion: number;
