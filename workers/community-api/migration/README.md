@@ -1,6 +1,6 @@
 # 계정·커뮤니티 이관 변환 초안
 
-`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. `exportSupabaseSnapshot(client, options)`는 별도로 주입한 조회 연결에서 이 입력과 연결 사진 목록을 조립합니다. 가짜 응답과 Supabase 형태의 로컬 합성 PostgreSQL에서 검사했으며 운영 접속 명령·자격 증명 로딩·외부 파일 다운로드는 제공하지 않습니다. 사진 바이트 수집기는 주입한 읽기 결과만 크기·형식·해시로 대조합니다. 별도 리허설은 합성 자료를 전용 DB에 저장·대조하고 암호문을 독립 복구합니다. 운영 API는 이 폴더를 불러오지 않습니다.
+`buildMigrationDraft(input, options)`는 최소 투영으로 받은 원본을 **메모리에서만** 검사·변환합니다. `exportSupabaseSnapshot(client, options)`는 주입한 조회 연결에서 이 입력과 연결 사진 목록을 조립합니다. `createSourceHttpReader(options)`는 구성받은 Storage에서 파일을 읽고 응답 메타데이터를 수집기에 전달합니다. 검증 환경은 가짜 응답·로컬 합성 PostgreSQL·loopback HTTP 서버입니다. 별도 리허설은 합성 자료를 전용 DB에 저장·대조하고 암호문을 독립 복구합니다.
 
 ```sh
 npm run migration:test
@@ -11,9 +11,11 @@ npm run migration:db:test
 npm run migration:source:db:test
 # Node.js 24 이상·아래 합성 이미지가 준비된 경우
 npm run migration:archive:test
+# 합성 DB 조회·HTTP 수집 → 암호화 → 원본 접근이 제한된 별도 프로세스 복구
+npm run migration:collected:archive:test
 ```
 
-2026-12-16 게시 범위의 검사 **151개(변환 46·접속 경계 14·암호화/파일 32·가짜 원본 조회 40·사진 수집/해시 19)**가 통과했습니다. 이전 로컬 집계 157개에 포함했던 보관함 실험 검사 6개는 보류 범위로 분리했습니다. 합성 DB 저장 시나리오 **1개**, 합성 원본 조회 SQL·사진 통합 시나리오 **1개**, 앞선 암호문의 **독립 프로세스 복구 2회**는 각각 별도 명령의 결과입니다. SecretStore 재조회·복구 연동은 미완료로 보류했으며 이 명령들은 보관함을 열지 않습니다. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다. 운영 Supabase의 권한·원본 이관을 통과했다는 의미는 아닙니다.
+2026-12-18 검사 **220개(변환 46·접속 경계 14·암호화/파일 32·가짜 원본 조회 40·사진 수집/해시 20·HTTP 읽기 51·수집 결과 암호화 17)**가 통과했습니다. 합성 DB 저장·원본 SQL/사진·기존 암호화 복구·수집 결과 암호화 복구는 각각 별도 통합 실행으로 검증합니다. 보관함 실험 검사 6개는 보류 범위에 보존했습니다. 전체 앱 build·lint와 포맷 검사는 저장소 루트 명령을 사용합니다.
 
 ## 파일별 책임
 
@@ -27,6 +29,10 @@ npm run migration:archive:test
 | supabaseExport.ts / supabaseExport.test.ts | 같은 읽기 시점의 커서 조회 조립·롤백·상한과 가짜 응답 검사 |
 | sourceSqlFixture.ts / sourceSql.integration.test.ts | Supabase 형태의 합성 표, 실제 조회 SQL·동시 변경·RLS·사진 통합 검사 |
 | sourceFiles.ts / sourceFiles.test.ts | 연결 사진 바이트 수집·서명·SHA-256·새 원본 상태 대조 |
+| sourceHttpReader.ts / sourceHttpReader.test.ts | Storage GET·요청/본문 제한 시간·취소·응답 메타데이터와 로컬 HTTP 검증 |
+| collectedArchive.ts / collectedArchive.test.ts | 수집 캡처·사진·HTTP 목록 결합과 암호화 페이로드 검증 |
+| collectedArchiveRehearsal.ts | 합성 DB/HTTP 수집과 암호문 독립 복구의 프로세스별 실행 |
+| scripts/rehearse-collected-archive.mjs (루트) | 새 원본/복구 DB 생성·별도 프로세스·실패 차단·자체 정리 |
 | scripts/rehearse-source-export.mjs (루트) | 합성 원본 DB 생성·SQL/사진 시험·자기 DB 정리·기존 건수 대조 |
 | syntheticFixture.ts | 실제 이용자와 무관한 공개/숨김/익명 합성 자료 |
 | buildMigrationDraft.test.ts | 정상 보존과 충돌·누락·권한·보존 기한 거절 검사 |
@@ -98,11 +104,25 @@ npm run migration:archive:test
 
 SQL 검사 통과 후 아래에 설명한 지정 WebP만 읽습니다. 같은 합성 원본을 서로 다른 연결 경로 3개에 사용해 **3장·12,174바이트**를 메모리로 복사하고 SHA-256·길이·이미지 서명을 대조했습니다. 별도 복사본의 같은 길이 손상을 거절했고, 수집 중 실제 합성 Storage 행의 수정 시각 변경도 새 조회에서 감지했습니다. 단위 검사에는 서로 다른 바이트 파일과 잘못된 스트림도 사용합니다.
 
-`collectSourceFiles(source, options, reader, recheck)`는 파일 읽기·새 조회 함수를 주입받습니다. 최대 128개·총 16MiB·파일당 1MiB, 파일당 바이트 묶음 최대 8,192개이며 초과/누락/실패 때 부분 결과를 반환하지 않습니다. 원본 묶음은 변경하지 않고 실패 시 이 함수가 만든 바이트 복사본을 비웁니다. 연결 시간 제한과 취소는 읽기 어댑터의 책임이며 현재 외부 다운로드 어댑터·자동 재시도는 없습니다.
+`collectSourceFiles(source, options, reader, recheck)`는 파일 읽기·새 조회 함수를 주입받습니다. 최대 128개·총 16MiB·파일당 1MiB, 파일당 바이트 묶음 최대 8,192개입니다. 실패하면 이 함수의 바이트 복사본을 비웁니다. HTTP 읽기는 아래 어댑터에서 연결 시간 제한과 취소를 처리합니다.
 
 상세 목록에는 미디어 ID·객체 ID·경로·형식·크기·원본 시각·SHA-256이 들어가므로 비공개로 취급합니다. `verifySourceFileBytes(manifest, files)`는 별도로 보관한 목록과 복사본의 전체 바이트를 대조합니다. 보고서에는 개수·총 크기·목록 전체 해시만 남깁니다. 이미지 형식 검사는 기존 Worker의 서명 검사를 재사용하며 전체 디코딩/시각적 품질 검사는 아닙니다.
 
-DB/Storage 메타데이터를 새 스냅샷으로 읽어 원본 행·사진 목록이 달라지면 중단합니다. 이는 수집 중 변경 감지이며 DB와 파일을 한 트랜잭션으로 묶거나 재확인 이후의 변경을 막지는 않습니다. 실제 파일 읽기·암호화 전달·R2 복구·운영 전환은 여전히 별도 단계입니다. 12/16 최종 실행 `040261033430`에서 SQL·사진 검사 13개 항목, 임시 DB 삭제, 기존 개발 DB 주요 건수와 합성 원본 파일 보존을 확인했습니다. 보고서는 Git 제외 경로 `.wrangler/source-sql-rehearsal/040261033430/report.json`에 있습니다.
+DB/Storage 메타데이터를 새 스냅샷으로 읽어 원본 행·사진 목록이 달라지면 중단합니다. 이는 수집 중 변경 감지이며 DB와 파일을 한 트랜잭션으로 묶거나 재확인 이후의 변경을 막지는 않습니다. 실제 사용자 자료의 수집·암호화 전달·R2 복구·운영 전환은 후속 단계입니다. 12/16 최종 실행 `040261033430`에서 SQL·사진 검사 13개 항목, 임시 DB 삭제, 기존 개발 DB 주요 건수와 합성 원본 파일 보존을 확인했습니다. 보고서는 Git 제외 경로 `.wrangler/source-sql-rehearsal/040261033430/report.json`에 있습니다.
+
+## HTTP 사진 읽기 어댑터
+
+`createSourceHttpReader({ endpoint, getCredentials, timeoutMs, signal })`의 반환값을 수집기의 `reader`에 연결합니다. `endpoint`는 Supabase `projectRef` 또는 `localTestOrigin`을 받습니다. 합성 서버 주소는 포트를 지정한 `http://127.0.0.1` origin으로 설정합니다. 경로는 설치된 SDK와 같은 `/storage/v1/object/community-images/<경로>`로 조립하고 한글·공백을 경로별로 인코딩합니다.
+
+`getCredentials`는 요청할 때 메모리에서 API key와 선택적 bearer token을 제공합니다. 인증값은 요청 헤더로 전달합니다. 리다이렉트는 해당 응답에서 종료하며 오류는 정해진 코드와 HTTP 상태로 반환합니다. 정상 응답에서는 선언 MIME·선택적 Content-Length·실제 바이트 수·콘텐츠 인코딩을 검사합니다.
+
+기본 제한 시간은 파일당 15초이며 `timeoutMs`는 1~120,000ms 범위를 받습니다. 응답 헤더 대기부터 본문 완료까지 적용합니다. `signal`로 요청·본문을 취소하고 소비자의 조기 종료나 미사용 응답의 시간 초과 때도 타이머·이벤트·연결을 정리합니다. `SOURCE_HTTP_TIMEOUT`, `SOURCE_HTTP_CANCELLED`, `SOURCE_HTTP_STATUS` 등은 수집기를 거쳐 호출자까지 전달됩니다.
+
+ETag·Last-Modified·x-amz-version-id가 제공되면 각각 `responseMetadata.etag`, `lastModified`, `versionId`에 원문으로 보관하고, 생략된 값은 null로 기록합니다. 수집기는 기존 바이트 reader와 함께 사용할 수 있도록 이 필드를 선택적으로 처리합니다. 상세 목록은 비공개로 보관하며 보고서에는 건수·용량·목록 전체 해시를 사용합니다.
+
+로컬 HTTP 서버 검사 51개에서 정상 수집, MIME 표기·길이, 메타데이터, 리다이렉트, HTTP 오류, 본문 지연·중단, 시작 전/헤더 대기/본문 읽기 취소와 연결 정리를 확인합니다. 최초 연결 오류는 검사마다 서버 연결을 강제로 닫던 테스트 수명에서 발생해 서버 종료를 전체 검사 뒤로 조정했습니다.
+
+12/17 전체 검사 203개와 Worker 타입·build·lint·포맷 검사를 통과했습니다. 합성 DB·사진 회귀 실행 `262cec62c373`에서도 13개 확인 항목과 3장·12,174바이트를 대조하고 임시 DB 정리·기존 주요 건수·합성 원본 보존을 확인했습니다. 보고서는 `.wrangler/source-sql-rehearsal/262cec62c373/report.json`에 있습니다.
 
 ## 합성 로컬 DB 리허설
 
@@ -138,6 +158,29 @@ DB/Storage 메타데이터를 새 스냅샷으로 읽어 원본 행·사진 목�
 
 원본 기준과 다음 전환 조건: [원본 확인](../../../docs/backend-migration/source-inventory-20261215.md), [백업·복구 및 이관 준비](../../../docs/backend-migration/rehearsal-and-cutover.md), [실제 내보내기 범위와 키 보관안](../../../docs/backend-migration/export-scope-and-key-custody.md). 마지막 문서는 실행 기준 제안이며 실제 사용자 자료나 키를 생성/보관한 기록이 아닙니다.
 
+## 수집 결과의 암호화·독립 복구
+
+`migration:collected:archive:test`는 실제 조회 SQL과 HTTP reader를 사용해 수집부터 복구까지 진행합니다. Node.js 24 이상, 기존 로컬 PostgreSQL, 위에 설명한 지정 WebP가 필요합니다. 실행 도구가 새 합성 DB와 loopback HTTP 서버를 준비하고 지정된 합성 사진을 사용합니다.
+
+1. 실행 표식이 있는 새 DB에 합성 원본을 만들고 `exportSupabaseSnapshot`으로 읽습니다. `collectSourceFiles`가 사진을 HTTP로 수집하고 새 조회에서 원본 상태를 재확인합니다. 결과에는 수집 당시 스냅샷·시점·객체 목록을 연결하는 `captureSha256`과 사진/HTTP 메타데이터 목록의 해시가 포함됩니다.
+2. `makeCollectedArchivePayload`가 `synthetic-collected-source` 버전 1을 구성합니다. 스냅샷, 목록, 사진의 base64 바이트와 요약을 검사한 뒤 기존 AES-256-GCM으로 암호화합니다. 키는 매 실행 32바이트 난수이며 부모·자식 프로세스 사이에서 익명 stdin으로 전달합니다. 출력에는 암호문과 집계 보고서를 기록합니다.
+3. 수집 프로세스가 종료되고 합성 원본 DB도 정리된 뒤 복구를 시작합니다. 복구 프로세스에는 fixture·합성 사진 원본의 파일 읽기 접근을 제한합니다. 암호문과 별도 합성 검토 정책·stdin 키를 사용해 인증, 캡처 연결, 목록, 사진 해시와 HTTP 메타데이터를 재검사합니다.
+4. 새 복구 DB 두 곳에 각각 적용하고 같은 자료를 재적용합니다. 사진은 원본 경로의 해시 이름으로 전용 폴더에 복원하고 전체 바이트를 대조합니다. 두 프로세스의 19개 표 전체 행 해시·사진/HTTP 목록 해시·캡처 해시가 같아야 통과합니다.
+5. 잘못된 키·변조 암호문, 올바르게 암호화됐지만 사진 해시 또는 캡처가 잘못된 자료를 시험합니다. 거절 전후 새 DB 19개 표의 건수/내용 해시와 출력 폴더를 대조합니다. 종료 시 이 실행의 DB·복원 사진을 정리하고 부모·자식이 소유한 키 버퍼를 비웁니다.
+
+12/18 최종 실행 `13992c7c99b0`이 통과했습니다. 암호문은 56,333바이트이며 사진 3장·12,174바이트와 응답 메타데이터 3건을 보존했습니다. DB마다 첫 추가 **154행·재적용 0행**, 19개 표·사진·캡처 대조가 통과했습니다. 154행은 128행 초과 커서 검사용 요청 집계 129건을 포함하며 기본 설정 행 대체는 추가 집계에서 제외합니다. 거절된 네 복구 요청의 쓰기 차단, DB·임시 사진 정리, 기존 개발 DB 주요 건수와 합성 원본 보존도 확인했습니다. 보고서는 `.wrangler/collected-archive-rehearsal/13992c7c99b0/report.json`에 있습니다.
+
+공용 자식 프로세스 진입부 수정 후 기존 임시 키 암호화 경로도 실행 `5876e572a7d4`에서 통과했습니다. 기존 `synthetic-source-projection` 페이로드와 새 수집 페이로드는 각 검증기로 처리합니다. 새 페이로드는 기존 암호화 프레임의 평문 JSON 16MiB·암호문 파일 23MiB 상한을 사용합니다. base64·스냅샷·메타데이터를 포함한 JSON 크기로 최종 상한을 검사하며 초과는 `ARCHIVE_SIZE_LIMIT`으로 처리합니다.
+
+이번 실행의 키는 메모리 시험용입니다. 보관한 키의 재조회·다른 장치 복구·실제 R2 접근과 운영 데이터 이관은 별도 검증 범위입니다. `readyForImport: false`를 유지하며 보관함 연동은 아래 보류 상태를 따릅니다.
+
 ## 로컬 보관함 연동 보류
 
 이전 로컬 SecretStore 합성 시험에서 키와 암호문 생성까지 진행했으나 새 프로세스의 잠금 해제·독립 복구는 완료하지 못했습니다. 사용자 요청으로 자동 연동을 보류했고 실험 코드와 기존 보관 자료는 로컬에 보존했습니다. 이번 내보내기 도구 커밋에는 보관함 실행 코드·실험용 명령·관련 검사 6개를 포함하지 않습니다. 실제 자료용 키 전달·독립 복구 확인은 별도 단계이며 현재 시험 키를 실데이터에 재사용하지 않습니다.
+
+## 다음 검토 순서
+
+1. 기존 계정과 새 소셜 로그인 연결을 검토합니다. Kakao 앱별 subject와 관리자 식별 기준을 대조하며 이메일·표시 이름만으로 계정을 합치지 않습니다.
+2. 기존 요청 제한 기록과 새 Worker 일일 사용량의 적용 정책을 정합니다. 기존 집계 보존과 전환 시점의 새 집계를 함께 검증합니다.
+3. 별도 비공개 대상의 Neon·private R2에 합성 자료를 복구해 파일 해시·권한·숨김/만료·실패 후 복구를 확인합니다.
+4. 실제 자료용 키 전달·독립 복구와 최신 대상·건수·보관 기간을 준비한 뒤 첫 실제 내보내기를 별도로 확인받습니다. 보관함 자동 연동은 계속 보류합니다.

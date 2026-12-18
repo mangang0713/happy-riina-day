@@ -211,7 +211,7 @@ Supabase 의존도를 줄이는 방법을 학습하기 위해 `workers/community
 
 로컬 DB와 Worker 실행 방법, API·보안 경계 및 미완료 항목은 [Worker 파일럿 안내](workers/community-api/README.md)와 [백엔드 이전 현황 및 파일럿 기록](docs/backend-migration/current-state-and-pilot.md)을 참고하세요.
 
-계정·콘텐츠 이전은 별도 [변환 모듈](workers/community-api/migration/README.md)에서 최소 투영을 검토용 초안으로 변환합니다. 합성 자료의 로컬 DB 반복 저장·암호화 자료 독립 복구와, Supabase 형태의 합성 DB에서 실제 조회 SQL·읽기 전용·동일 시점 보존을 검증했습니다. 사진 3장/12,174바이트의 SHA-256·손상 거부·메타데이터 변경 감지도 확인했습니다. `npm run migration:test`는 151개 검사를, `npm run migration:source:db:test`는 별도 합성 DB·사진 통합 검사를 실행합니다. 실제 운영 접속·내보내기·파일 다운로드·R2 복사·운영 importer는 아직 연결하지 않았습니다. 보관함 연동도 보류했습니다. 허용 필드·보관 기준은 [내보내기 범위와 키 보관안](docs/backend-migration/export-scope-and-key-custody.md)을 따릅니다.
+계정·콘텐츠 이전 모듈에서 최소 투영을 검토용 초안으로 변환합니다. 합성 PostgreSQL 조회와 HTTP 사진 수집을 암호화·독립 복구에 연결해 새 DB 두 곳의 19개 표와 사진 3장/12,174바이트를 대조했습니다. `npm run migration:test`는 220개 검사를, `npm run migration:collected:archive:test`는 수집 프로세스 종료 후 독립 복구와 실패 차단을 실행합니다. 검증 대상은 로컬 합성 DB·가짜 HTTP 서버이며 실제 자료용 보관·복구, R2 연결과 계정 연결은 후속 단계입니다. 보관함 연동은 보류 상태입니다. [이관 모듈 안내](workers/community-api/migration/README.md), [내보내기 범위와 키 보관안](docs/backend-migration/export-scope-and-key-custody.md)
 
 별도 [스테이징 Worker](https://happy-riina-day-staging.mangang0713.workers.dev)는 `worker-staging` 모드와 별도 Neon·Hyperdrive·private R2를 사용합니다. 세 소셜 로그인·프로필·커뮤니티·사진·신고·숨김·이의제기 승인/기각을 QA했습니다. 12/10 실제 원격 Cron으로 만료 QA 글·사진·안내 삭제와 검토 중/미만료 자료 보존을 확인한 뒤 임시 예약 해제 요청을 완료했습니다. 쓰기 중단 시 좋아요 거부·안내와 설정 복구도 확인했습니다. 분리된 로컬 PostgreSQL의 Worker 검사 68개가 모두 통과했습니다.
 
