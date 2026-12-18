@@ -23,11 +23,16 @@ registerHooks({
 const key = readFileSync(0);
 try {
   if (key.length !== 32) throw new Error('ARCHIVE_KEY_INVALID');
-  const { runArchivePhase } = await import(
-    '../workers/community-api/migration/archiveRehearsal.ts'
-  );
   const [phase, directory, slot] = process.argv.slice(2);
-  const result = await runArchivePhase(phase, directory, slot, key);
+  const entry = ['collected-export', 'collected-restore'].includes(phase)
+    ? (
+        await import(
+          '../workers/community-api/migration/collectedArchiveRehearsal.ts'
+        )
+      ).runCollectedArchivePhase
+    : (await import('../workers/community-api/migration/archiveRehearsal.ts'))
+        .runArchivePhase;
+  const result = await entry(phase, directory, slot, key);
   process.stdout.write(JSON.stringify(result));
 } catch (error) {
   const code = error?.code;
