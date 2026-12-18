@@ -1,4 +1,4 @@
-/** 연결된 사진만 메모리로 모아 크기·형식·SHA-256을 검사합니다. 네트워크/파일 쓰기 어댑터는 없습니다. */
+/** 주입받은 읽기 함수로 연결 사진을 메모리에 모아 크기·형식·SHA-256을 검사합니다. */
 import { createHash } from 'node:crypto';
 import { detectImageContentType } from '../src/media';
 import {
@@ -9,15 +9,29 @@ import {
   validateSourceMediaObjects,
   type SourceMediaObject,
 } from './sourceMedia';
-import type { SourceExport } from './supabaseExport';
+import type { SourceExport, SourceSnapshot } from './supabaseExport';
+import { nullable, parseRow, text } from './schema';
 
-/** 읽기 결과를 바이트 묶음으로 받는 경계이며 HTTP 인증값·서명 URL은 입력받지 않습니다. */
+/** 파일 응답에서 받은 최소 메타데이터를 상세 목록에 보관합니다. */
+export type SourceResponseMetadata = {
+  etag: string | null;
+  lastModified: string | null;
+  versionId: string | null;
+};
+export type SourceObjectStream = AsyncIterable<Uint8Array> & {
+  responseMetadata?: SourceResponseMetadata;
+};
+
+/** 연결 사진의 바이트 스트림과 선택적 응답 메타데이터를 전달합니다. */
 export type SourceObjectReader = (
   object: Readonly<SourceMediaObject>,
-) => Promise<AsyncIterable<Uint8Array>>;
+) => Promise<SourceObjectStream>;
 
 /** 경로·미디어 ID를 담는 비공개 상세 목록입니다. 공개 보고에는 summary만 사용합니다. */
-export type SourceFileManifestEntry = SourceMediaObject & { sha256: string };
+export type SourceFileManifestEntry = SourceMediaObject & {
+  sha256: string;
+  responseMetadata?: SourceResponseMetadata;
+};
 export type SourceFileBytes = { mediaId: string; bytes: Buffer };
 export type SourceFileSummary = {
   count: number;
@@ -35,14 +49,78 @@ const safeCodes = new Set([
   'SOURCE_CHANGED_DURING_FILE_READ',
   'SOURCE_FILE_READ_FAILED',
   'SOURCE_FILE_RECHECK_FAILED',
+  'SOURCE_HTTP_CONFIG_INVALID',
+  'SOURCE_HTTP_OBJECT_INVALID',
+  'SOURCE_HTTP_CREDENTIALS_INVALID',
+  'SOURCE_HTTP_REDIRECT',
+  'SOURCE_HTTP_STATUS',
+  'SOURCE_HTTP_HEADERS_INVALID',
+  'SOURCE_HTTP_TIMEOUT',
+  'SOURCE_HTTP_CANCELLED',
+  'SOURCE_HTTP_READ_FAILED',
 ]);
 /** 원래 오류에 URL·인증 정보가 포함될 수 있어 정해진 분류만 반환합니다. */
 export class SourceFileError extends Error {
-  constructor(readonly code: string) {
+  readonly httpStatus?: number;
+  constructor(
+    readonly code: string,
+    httpStatus?: number,
+  ) {
     super(code);
     this.name = 'SourceFileError';
+    if (
+      typeof httpStatus === 'number' &&
+      Number.isInteger(httpStatus) &&
+      httpStatus >= 100 &&
+      httpStatus <= 599
+    ) {
+      this.httpStatus = httpStatus;
+    }
   }
 }
+
+/** 외부 읽기 함수의 오류에서 정해진 코드·상태만 복사해 URL·응답 원문을 제거합니다. */
+export function safeSourceFileError(error: unknown, fallback: string) {
+  if (error instanceof SourceFileError && safeCodes.has(error.code)) {
+    return new SourceFileError(error.code, error.httpStatus);
+  }
+  return new SourceFileError(fallback);
+}
+
+/** 전체 HTTP 헤더 대신 허용한 세 항목만 목록으로 전달합니다. */
+export function parseSourceResponseMetadata(
+  value: unknown,
+): SourceResponseMetadata {
+  return parseRow(
+    value,
+    {
+      etag: nullable(text(1, 1024)),
+      lastModified: nullable(text(1, 1024)),
+      versionId: nullable(text(1, 1024)),
+    },
+    'responseMetadata',
+  );
+}
+
+/** 수집한 스냅샷·시점·객체 목록이 암호화 준비 중 바뀌는지 대조할 기준입니다. */
+export function sourceCaptureDigest(
+  source: { snapshot: SourceSnapshot; sourceSnapshotId: string },
+  objects: readonly SourceMediaObject[],
+) {
+  return digest(canonical({ source, objects }));
+}
+
+/** 암호화할 스냅샷과 검증된 사진을 함께 전달하는 비공개 메모리 결과입니다. */
+export type CollectedSourceFiles = {
+  readyForImport: false;
+  sourceRechecked: true;
+  source: { snapshot: SourceSnapshot; sourceSnapshotId: string };
+  captureSha256: string;
+  manifest: SourceFileManifestEntry[];
+  files: SourceFileBytes[];
+  summary: SourceFileSummary;
+  pendingChecks: string[];
+};
 const digest = (value: Uint8Array | string) =>
   createHash('sha256').update(value).digest('hex');
 const maxFiles = 128;
@@ -109,6 +187,9 @@ export function verifySourceFileBytes(
   const paths = new Set<string>();
   let total = 0;
   for (const entry of manifest) {
+    if (entry.responseMetadata !== undefined) {
+      parseSourceResponseMetadata(entry.responseMetadata);
+    }
     const file = byId.get(entry.media_id);
     if (
       !file ||
@@ -160,7 +241,7 @@ export async function collectSourceFiles(
   options: MigrationOptions,
   reader: SourceObjectReader,
   recheck: () => Promise<SourceExport>,
-) {
+): Promise<CollectedSourceFiles> {
   const owned: Buffer[] = [];
   let stage = 'input';
   try {
@@ -174,7 +255,8 @@ export async function collectSourceFiles(
       owned.push(bytes);
       let offset = 0;
       let chunks = 0;
-      for await (const chunk of await reader(Object.freeze({ ...object }))) {
+      const stream = await reader(Object.freeze({ ...object }));
+      for await (const chunk of stream) {
         if (
           !(chunk instanceof Uint8Array) ||
           ++chunks > 8192 ||
@@ -191,7 +273,16 @@ export async function collectSourceFiles(
       if (detectImageContentType(bytes) !== object.content_type) {
         throw new SourceFileError('SOURCE_FILE_TYPE_MISMATCH');
       }
-      manifest.push({ ...object, sha256: digest(bytes) });
+      const entry: SourceFileManifestEntry = {
+        ...object,
+        sha256: digest(bytes),
+      };
+      if (stream.responseMetadata !== undefined) {
+        entry.responseMetadata = parseSourceResponseMetadata(
+          stream.responseMetadata,
+        );
+      }
+      manifest.push(entry);
       files.push({ mediaId: object.media_id, bytes });
     }
     const summary = verifySourceFileBytes(manifest, files);
@@ -202,6 +293,14 @@ export async function collectSourceFiles(
     }
     return {
       readyForImport: false as const,
+      source: {
+        snapshot: fixed.snapshot,
+        sourceSnapshotId: fixed.sourceSnapshotId,
+      },
+      captureSha256: sourceCaptureDigest(
+        { snapshot: fixed.snapshot, sourceSnapshotId: fixed.sourceSnapshotId },
+        start.objects,
+      ),
       manifest,
       files,
       summary,
@@ -221,10 +320,8 @@ export async function collectSourceFiles(
   } catch (error) {
     // 실패하면 이 함수가 만든 복사본만 비웁니다. 입력 묶음·원본 파일은 변경하지 않습니다.
     owned.forEach((bytes) => bytes.fill(0));
-    if (error instanceof SourceFileError && safeCodes.has(error.code)) {
-      throw error;
-    }
-    throw new SourceFileError(
+    throw safeSourceFileError(
+      error,
       stage === 'input'
         ? 'SOURCE_FILE_INVALID_INPUT'
         : stage === 'read'

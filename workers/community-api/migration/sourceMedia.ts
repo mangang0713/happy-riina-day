@@ -25,6 +25,8 @@ const objectShape = {
   updated_at: timestamp,
   is_versioned: booleanValue,
 };
+/** 암호화 목록에서도 조회된 객체의 동일한 허용 필드를 사용합니다. */
+export const sourceMediaObjectFields = Object.keys(objectShape);
 
 /** 상세 목록은 개인정보를 포함하는 메모리 자료이며 로그·공개 보고서에 넣지 않습니다. */
 export type SourceMediaObject = Omit<RowOf<typeof objectShape>, 'byte_size'> & {
@@ -61,7 +63,7 @@ function validateBucket(rows: unknown[]) {
 }
 
 /** 향후 파일 복사에서도 경로를 그대로 사용할 수 있는지 검사하고 임의로 정규화하지 않습니다. */
-function validateObjectPath(path: string, at: string) {
+export function validateSourceObjectPath(path: string, at: string) {
   if (
     /[\\%?#:]/.test(path) ||
     [...path].some(
@@ -115,7 +117,7 @@ export function validateSourceMediaObjects(
       `${path}.byte_size`,
     );
     if (bytes !== parent.byte_size) fail('SOURCE_OBJECT_SIZE_MISMATCH', path);
-    validateObjectPath(row.object_path, `${path}.object_path`);
+    validateSourceObjectPath(row.object_path, `${path}.object_path`);
     seenMedia.add(row.media_id);
     seenObjects.add(row.object_id);
     return { ...row, byte_size: bytes };

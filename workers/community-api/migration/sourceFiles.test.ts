@@ -233,6 +233,32 @@ describe('연결 사진 바이트·SHA-256 검사', () => {
     },
   );
 
+  it('허용한 오류 코드에도 외부 원문·사용자 속성을 덧붙여 전달하지 않는다', async () => {
+    const s = sample();
+    const original = Object.assign(
+      new SourceFileError('SOURCE_HTTP_STATUS', 401),
+      {
+        cause: new Error('private response'),
+        secret: 'private token',
+      },
+    );
+    const result = await collectSourceFiles(
+      s.source,
+      options,
+      async () => {
+        throw original;
+      },
+      s.recheck,
+    ).catch((error: unknown) => error);
+    expect(result).toMatchObject({
+      code: 'SOURCE_HTTP_STATUS',
+      httpStatus: 401,
+    });
+    expect(result).not.toBe(original);
+    expect((result as Error).cause).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain('private');
+  });
+
   it('어댑터가 잘못 만든 사용자 값 포함 오류 코드도 그대로 전달하지 않는다', async () => {
     const s = sample();
     await expect(
